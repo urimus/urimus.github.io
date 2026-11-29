@@ -668,22 +668,6 @@ function preloadImage(type, source, lang, result) {
 			preloadImg.setAttribute('width', 450);
 			loadingImg.replaceWith(preloadImg);
 		}
-
-		// preloading additional images
-		if ("serviceWorker" in navigator) {
-			navigator.serviceWorker.ready.then(() => {
-				if (entry.additMedia?.length) {
-					for (let j = 0; j < entry.additMedia.length; j++) {
-						const url = new URL(entry.additMedia[j].url, document.baseURI);
-						if (source === "nasa" || source === "artemis") {
-							url.searchParams.set("w", "450");
-						}
-						url.searchParams.set("preload", "1");
-						new Image().src = url.href;
-					}
-				}
-			});
-		}
 		preloadImage(type, source, lang, result);
 	}
 	preloadImg.onerror = function () {
@@ -1765,6 +1749,7 @@ function optimizeUpdateResult(type, source, lang, resultOrig) {
 
 	result.entries = [];
 	let items;
+	const additMediaUrls = new Set();
 
 	if (source == "artemis" && type === "artemis2") {
 		result.title = "NASA’s Artemis II Mission News";
@@ -1940,6 +1925,9 @@ function optimizeUpdateResult(type, source, lang, resultOrig) {
 						url: item._attributes.url,
 						comment: ""
 					}));
+					additMediaContent.forEach(item => {
+						additMediaUrls.add(item._attributes.url);
+					});
 				}
 			} else {
 				newEntry.media.url = "images/icons/error/no_image.png";
@@ -2060,6 +2048,13 @@ function optimizeUpdateResult(type, source, lang, resultOrig) {
 	}
 
 	removeUnusedCacheAndUpdates(source, type, result, locStUpdateData);
+	if ("serviceWorker" in navigator) {
+		requestIdleCallback(() => {
+			navigator.serviceWorker.ready.then(() => {
+				preloadImages([...additMediaUrls], "additional media");
+			});
+		});
+	}
 
 	// --- Sort Feed by Date Desc ---
 	const totalEntries = result.entries.length;

@@ -541,24 +541,7 @@ function preloadImagesContents(type, docs) {
 		images.add(`images/icons/${folder}/${hash}.jpg`);
 	}
 
-	if (!images.size) return;
-
-	console.log("[SW] site map images caching started");
-
-	const imageList = [...images];
-
-	const state = {
-		index: -1,
-		cached: 0,
-		failed: 0,
-		completed: false,
-		startTime: performance.now(),
-		source: "site map images"
-	};
-
-	for (let i = 0, count = Math.min(imageList.length, 5); i < count; i++) {
-		loadNextCacheImage(state, imageList);
-	}
+	preloadImages([...images], "site map images");
 }
 
 function linesToDOM(lines, textColor) {

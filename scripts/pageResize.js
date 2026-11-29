@@ -259,6 +259,25 @@ function loadNextCacheImage(state, images) {
 	img.src = imgUrl.href;
 }
 
+function preloadImages(images, source) {
+	if (!images || images.length === 0) return;
+
+	console.log(`[SW] ${source} caching started`);
+
+	const state = {
+		index: -1,
+		cached: 0,
+		failed: 0,
+		completed: false,
+		startTime: performance.now(),
+		source
+	};
+
+	for (let i = 0; i < Math.min(images.length, 5); i++) {
+		loadNextCacheImage(state, images);
+	}
+}
+
 function preloadImagesGeneral() {
 
 	const images = [
@@ -328,21 +347,7 @@ function preloadImagesGeneral() {
 
 	];
 
-	if (images.length === 0) return;
-
-	console.log("[SW] general images caching started");
-
-	const state = {
-		index: -1,
-		cached: 0,
-		failed: 0,
-		completed: false,
-		startTime: performance.now(),
-		source: "general images"
-	};
-	for (let i = 0; i < Math.min(images.length, 5); i++) { // 5 images at once
-		loadNextCacheImage(state, images);
-	}
+	preloadImages(images, "general images");
 }
 
 // --- Listerners ---
@@ -575,7 +580,7 @@ function processPageResize(lang) {
 		changeLanguage(lang);
 		if ("serviceWorker" in navigator && !(page.startsWith("/about_me") || page.startsWith("/news") || page.startsWith("/site_map") || 	page.startsWith("/html_editor"))) {
 			requestIdleCallback(() => {
-				navigator.serviceWorker.ready.then((registration) => {
+				navigator.serviceWorker.ready.then(() => {
 					preloadImagesGeneral();
 				});
 			});

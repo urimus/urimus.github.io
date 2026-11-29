@@ -51,20 +51,7 @@ function preloadImagesIOTD() {
 		url.searchParams.set("w", "450");
 		return url.href;
 	});
-	if (images.length === 0) return;
-
-	console.log("[SW] image of the day images caching started");
-	const state = {
-		index: -1,
-		cached: 0,
-		failed: 0,
-		completed: false,
-		startTime: performance.now(),
-		source: "image of the day images"
-	};
-	for (let i = 0; i < Math.min(images.length, 5); i++) { // 5 images at once
-		loadNextCacheImage(state, images);
-	}
+	preloadImages(images, "image of the day images");
 }
 
 function updateAboutMeImageLoad(lang) {
@@ -232,7 +219,7 @@ function updateAboutMeImage3(lang, i) {
 		Img2.replaceWith(Img);
 		if ("serviceWorker" in navigator) {
 			requestIdleCallback(() => {
-				navigator.serviceWorker.ready.then((registration) => {
+				navigator.serviceWorker.ready.then(() => {
 					if (!imagesCachingStarted) {
 						imagesCachingStarted = true;
 						preloadImagesGeneral();
