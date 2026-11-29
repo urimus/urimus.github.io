@@ -2375,6 +2375,9 @@ function update(i, source, type, result, lang, controller, updateAttempt = 1, re
 				result.entries[i].video = videoURL;
 				locStUpdateDataNew.video = videoURL;
 			}
+			if (result.entries[i].additMedia) {
+				locStUpdateDataNew.additMedia = result.entries[i].additMedia;
+			}
 
 			if (description == null && media.url == null) {
 
