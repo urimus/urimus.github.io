@@ -145,12 +145,12 @@ function getLocalStorageData(par) {
 		return JSON.parse(localStorage[par]);
 	}
 }
-
 function removeUnusedCacheAndUpdates(source, type, result, updates) {
 	const key = `${source}_${type}_updates`;
 	const isExternallyUpdated = ["artemis", "yonhap"].includes(source) ||
 		(source == "nasa" && type != "image");
-	updates = updates ?? getLocalStorageData(key);
+
+	updates = updates ?? getLocalStorageData(key) ?? {};
 
 	if (isExternallyUpdated && !Object.keys(updates).length) return;
 
@@ -160,12 +160,11 @@ function removeUnusedCacheAndUpdates(source, type, result, updates) {
 	for (const link in updates) {
 		if (!links.has(link)) {
 			const update = updates[link];
-			const imageUrl = update?.media?.url;
-			if (imageUrl) unusedImages.add(imageUrl);
-			if (update?.additMedia) {
-				for (const media of update.additMedia) {
-					if (media?.url) unusedImages.add(media.url);
-				}
+			for (const media of [
+				update?.media,
+				...(update?.additMedia ?? [])
+			]) {
+				if (media?.url) unusedImages.add(media.url);
 			}
 			delete updates[link];
 		}
@@ -182,16 +181,18 @@ function removeUnusedCacheAndUpdates(source, type, result, updates) {
 			// Saving updates used for image storage only
 			if (!isExternallyUpdated) {
 				let hasNewUpdate = false;
-				for (let i = 0; i < result.entries.length; i++) {
-					const link = result.entries[i].link;
-					const imageUrl = result.entries[i].media?.url;
+				for (const entry of result.entries) {
+					const link = entry.link;
+					const imageUrl = entry.media?.url;
 					if (!link || updates[link] || !imageUrl) continue;
-					const updateNew = {};
-					updateNew.media = {};
-					updateNew.media.url = imageUrl;
-					updates[link] = updateNew;
+					updates[link] = {
+						media: {
+							url: imageUrl
+						}
+					};
 					hasNewUpdate = true;
 				}
+
 				if (hasNewUpdate) {
 					localStorage[key] = JSON.stringify(updates);
 				}
@@ -201,12 +202,11 @@ function removeUnusedCacheAndUpdates(source, type, result, updates) {
 
 			// Exclude images that are still used in current entries
 			for (const entry of result.entries) {
-				const imageUrl = entry.media?.url;
-				if (imageUrl) unusedImages.delete(imageUrl);
-				if (entry.additMedia) {
-					for (const media of entry.additMedia) {
-						if (media?.url) unusedImages.delete(media.url);
-					}
+				for (const media of [
+					entry.media,
+					...(entry.additMedia ?? [])
+				]) {
+					if (media?.url) unusedImages.delete(media.url);
 				}
 			}
 
