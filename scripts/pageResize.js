@@ -578,7 +578,8 @@ function processPageResize(lang) {
 	const page = window.location.pathname;
 	if (lang) { // load
 		changeLanguage(lang);
-		if ("serviceWorker" in navigator && !(page.startsWith("/about_me") || page.startsWith("/news") || page.startsWith("/site_map") || 	page.startsWith("/html_editor"))) {
+		const excludedPages = ["/about_me", "/news", "/site_map", "/html_editor"];
+		if ("serviceWorker" in navigator && !excludedPages.some(path => page.startsWith(path))) {
 			requestIdleCallback(() => {
 				navigator.serviceWorker.ready.then(() => {
 					preloadImagesGeneral();
