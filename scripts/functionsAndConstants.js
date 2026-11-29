@@ -150,7 +150,6 @@ function removeUnusedCacheAndUpdates(source, type, result, updates) {
 	const key = `${source}_${type}_updates`;
 	const isExternallyUpdated = ["artemis", "yonhap"].includes(source) ||
 		(source == "nasa" && type != "image");
-
 	updates = updates ?? getLocalStorageData(key);
 
 	if (isExternallyUpdated && !Object.keys(updates).length) return;
@@ -158,19 +157,16 @@ function removeUnusedCacheAndUpdates(source, type, result, updates) {
 	const links = new Set(result.entries.map(entry => entry.link));
 	const unusedImages = new Set();
 
-	const addAdditionalMediaUrls = (target, additMedia) => {
-		if (additMedia) {
-			for (const media of additMedia) {
-				if (media?.url) target.add(media.url);
-			}
-		}
-	};
-
 	for (const link in updates) {
 		if (!links.has(link)) {
-			const imageUrl = updates[link]?.media?.url;
+			const update = updates[link];
+			const imageUrl = update?.media?.url;
 			if (imageUrl) unusedImages.add(imageUrl);
-			addAdditionalMediaUrls(unusedImages, updates[link]?.additMedia);
+			if (update?.additMedia) {
+				for (const media of update.additMedia) {
+					if (media?.url) unusedImages.add(media.url);
+				}
+			}
 			delete updates[link];
 		}
 	}
@@ -186,20 +182,16 @@ function removeUnusedCacheAndUpdates(source, type, result, updates) {
 			// Saving updates used for image storage only
 			if (!isExternallyUpdated) {
 				let hasNewUpdate = false;
-
 				for (let i = 0; i < result.entries.length; i++) {
 					const link = result.entries[i].link;
 					const imageUrl = result.entries[i].media?.url;
-
 					if (!link || updates[link] || !imageUrl) continue;
-
 					const updateNew = {};
 					updateNew.media = {};
 					updateNew.media.url = imageUrl;
 					updates[link] = updateNew;
 					hasNewUpdate = true;
 				}
-
 				if (hasNewUpdate) {
 					localStorage[key] = JSON.stringify(updates);
 				}
@@ -207,28 +199,27 @@ function removeUnusedCacheAndUpdates(source, type, result, updates) {
 
 			if (!registration.active || !unusedImages.size) return;
 
-			// Find images that are still used in current entries
-			const usedImages = new Set();
-
+			// Exclude images that are still used in current entries
 			for (const entry of result.entries) {
 				const imageUrl = entry.media?.url;
-				if (imageUrl) usedImages.add(imageUrl);
-				addAdditionalMediaUrls(usedImages, entry.additMedia);
+				if (imageUrl) unusedImages.delete(imageUrl);
+				if (entry.additMedia) {
+					for (const media of entry.additMedia) {
+						if (media?.url) unusedImages.delete(media.url);
+					}
+				}
 			}
 
-			const imagesToDelete = [...unusedImages].filter(
-				url => !usedImages.has(url)
-			);
-
-			if (imagesToDelete.length) {
+			if (unusedImages.size) {
 				registration.active.postMessage({
 					type: "DELETE_CACHED_IMAGES",
-					urls: imagesToDelete
+					urls: [...unusedImages]
 				});
 			}
 		});
 	}
 }
+
 
 // =========================================================
 // ALGORITHM GENERAL
