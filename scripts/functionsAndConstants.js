@@ -145,6 +145,7 @@ function getLocalStorageData(par) {
 		return JSON.parse(localStorage[par]);
 	}
 }
+
 function removeUnusedCacheAndUpdates(source, type, result, updates) {
 	const key = `${source}_${type}_updates`;
 	const isExternallyUpdated = ["artemis", "yonhap"].includes(source) ||
