@@ -120,27 +120,6 @@ function notifyImageCacheResult(clientId, url, cached) {
 
 }
 
-function disableBrowserCache(response) {
-
-	if (
-		!response ||
-		response.type === "opaque" ||
-		response.status === 0
-	) {
-		return response;
-	}
-
-	let headers = new Headers(response.headers);
-
-	headers.set("Cache-Control", "no-store");
-
-	return new Response(response.body, {
-		status: response.status,
-		statusText: response.statusText,
-		headers: headers
-	});
-}
-
 // =====================================================
 // FETCH
 // =====================================================
@@ -369,7 +348,7 @@ function handleImageRequest(event, request) {
 								return fetchImageRequest(cacheRequest, true);
 							}
 
-							return disableBrowserCache(cached);
+							return cached;
 
 						});
 
@@ -396,7 +375,7 @@ function handleImageRequest(event, request) {
 
 										return isPreload
 											? createPreloadResponse()
-											: disableBrowserCache(response);
+											: response;
 
 									});
 
@@ -713,8 +692,7 @@ function fetchImageRequest(request, skipCors = false) {
 		if (skipCors) {
 
 			let fallbackRequest = new Request(request, {
-				credentials: "omit",
-				cache: "no-store"
+				credentials: "omit"
 			});
 
 			return fetch(fallbackRequest);
@@ -724,8 +702,7 @@ function fetchImageRequest(request, skipCors = false) {
 		// Try CORS first
 		let corsRequest = new Request(request, {
 			mode: "cors",
-			credentials: "omit",
-			cache: "no-store"
+			credentials: "omit"
 		});
 
 		return fetch(corsRequest)
@@ -741,8 +718,7 @@ function fetchImageRequest(request, skipCors = false) {
 
 				// Fallback to credentialless no-cors
 				let fallbackRequest = new Request(request, {
-					credentials: "omit",
-					cache: "no-store"
+					credentials: "omit"
 				});
 
 				return fetch(fallbackRequest);
@@ -751,13 +727,7 @@ function fetchImageRequest(request, skipCors = false) {
 
 	}
 
-
-	// Normal request
-	let requestToFetch = new Request(request, {
-		cache: "no-store"
-	});
-
-	return fetch(requestToFetch);
+	return fetch(request);
 }
 
 
