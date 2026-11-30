@@ -165,9 +165,23 @@ function removeUnusedCacheAndUpdates(source, type, result, updates) {
 				update?.media,
 				...(update?.additMedia ?? [])
 			]) {
-				if (media?.url) unusedImages.add(media.url);
+				if (media?.url && media.url !== "images/icons/error/no_image.png") {
+					unusedImages.add(media.url);
+				}
 			}
 			delete updates[link];
+		}
+	}
+	
+	// Exclude images that are still used in current entries
+	for (const entry of result.entries) {
+		for (const media of [
+			entry.media,
+			...(entry.additMedia ?? [])
+		]) {
+			const mediaUrl = media?.url;
+			if (!mediaUrl || mediaUrl === "images/icons/error/no_image.png") continue;
+			unusedImages.delete(media.url);
 		}
 	}
 
