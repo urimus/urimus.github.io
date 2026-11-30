@@ -523,8 +523,10 @@ function showFeedData(type, source, lang, result) {
 		const table = document.getElementById("feedtable");
 		const tableMainRow = table.insertRow(-1);
 		tableMainRow.id = 'tableMainRow';
-
-		if (result.totalUpdated === totalEntries || source == "merco" || (source=="nasa" && type=="image") || source == "phys.org") {
+		
+		const isExternallyUpdated = ["artemis", "yonhap"].includes(source) ||
+			(source == "nasa" && type != "image");
+		if (result.totalUpdated === totalEntries || !isExternallyUpdated) {
 			const table2 = document.getElementById("messagetable");
 			table2.replaceChildren();
 			adjustFeedScrollDiv();
@@ -1750,6 +1752,8 @@ function optimizeUpdateResult(type, source, lang, resultOrig) {
 	result.entries = [];
 	let items;
 	const additMediaUrls = new Set();
+	const isExternallyUpdated = ["artemis", "yonhap"].includes(source) ||
+		(source == "nasa" && type != "image");
 
 	if (source == "artemis" && type === "artemis2") {
 		result.title = "NASA’s Artemis II Mission News";
@@ -2025,7 +2029,7 @@ function optimizeUpdateResult(type, source, lang, resultOrig) {
 		}
 
 		// --- Prevous Updates Load ---
-		if (source == "artemis" || (source == "nasa" && type != "image") || source == "yonhap") {
+		if (isExternallyUpdated) {
 			const update = locStUpdateData[newEntry.link];
 			if (update) {
 				newEntry.storage.updateProcessed = 1;
@@ -2047,7 +2051,7 @@ function optimizeUpdateResult(type, source, lang, resultOrig) {
 		}
 	}
 
-	removeUnusedCacheAndUpdates(source, type, result, locStUpdateData);
+	if (!isExternallyUpdated) removeUnusedCacheAndUpdates(source, type, result, false, locStUpdateData);
 	if ("serviceWorker" in navigator) {
 		requestIdleCallback(() => {
 			navigator.serviceWorker.ready.then(() => {
@@ -2141,6 +2145,7 @@ function checkProcessedCount(source, type, result, lang, controller, pf = 1) {
 	}
 
 	if (processedCount == totalEntries) {
+		removeUnusedCacheAndUpdates(source, type, result, true);
 		const table2 = document.getElementById("messagetable");
 		table2.replaceChildren();
 		adjustFeedScrollDiv();

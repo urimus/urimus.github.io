@@ -146,11 +146,8 @@ function getLocalStorageData(par) {
 	}
 }
 
-function removeUnusedCacheAndUpdates(source, type, result, updates) {
+function removeUnusedCacheAndUpdates(source, type, result, isExternallyUpdated, updates) {
 	const key = `${source}_${type}_updates`;
-	const isExternallyUpdated = ["artemis", "yonhap"].includes(source) ||
-		(source == "nasa" && type != "image");
-
 	updates = updates ?? getLocalStorageData(key) ?? {};
 
 	if (isExternallyUpdated && !Object.keys(updates).length) return;
