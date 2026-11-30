@@ -198,7 +198,7 @@ function removeUnusedCacheAndUpdates(source, type, result, isExternallyUpdated, 
 				for (const entry of result.entries) {
 					const link = entry.link;
 					const imageUrl = entry.media?.url;
-					if (!link || updates[link] || !imageUrl) continue;
+					if (!link || updates[link] || !imageUrl || mediaUrl === "images/icons/error/no_image.png") continue;
 					updates[link] = {
 						media: {
 							url: imageUrl
