@@ -1,4 +1,5 @@
-﻿"use strict";
+﻿
+"use strict";
 
 // =====================================================
 // FAST IMAGE CACHE + COI SERVICE WORKER
@@ -9,37 +10,35 @@
 // IMAGE CACHE
 // =====================================================
 
-let CACHE_NAME = "image-cache";
-let META_SUFFIX = "?sw-meta";
+const CACHE_NAME = "image-cache";
+const META_SUFFIX = "?sw-meta";
 
 // 30 days
-let MAX_AGE = 1000 * 60 * 60 * 24 * 30;
+const MAX_AGE = 1000 * 60 * 60 * 24 * 30;
 
 // in-flight dedupe
-let IN_FLIGHT = new Map();
+const IN_FLIGHT = new Map();
 
 // =====================================================
 // COI
 // =====================================================
 
-let coepCredentialless = true;
+const coepCredentialless = true;
 
 
 // =====================================================
 // INSTALL / ACTIVATE
 // =====================================================
 
-self.addEventListener("install", function () {
+self.addEventListener("install", () => {
 	self.skipWaiting();
 });
 
 
-self.addEventListener("activate", function (event) {
+self.addEventListener("activate", event => {
 	event.waitUntil(
 		self.clients.claim()
-			.then(function () {
-				return cleanupOldCache();
-			})
+			.then(() => cleanupOldCache())
 	);
 });
 
@@ -47,7 +46,7 @@ self.addEventListener("activate", function (event) {
 // MESSAGE
 // =====================================================
 
-self.addEventListener("message", function(event) {
+self.addEventListener("message", event => {
 
 	if (!event.data || event.data.type !== "DELETE_CACHED_IMAGES") {
 		return;
@@ -56,10 +55,10 @@ self.addEventListener("message", function(event) {
 	const urls = event.data.urls || [];
 
 	event.waitUntil(
-		caches.open(CACHE_NAME).then(function(cache) {
+		caches.open(CACHE_NAME).then(cache => {
 
 			return Promise.all(
-				urls.map(function(url) {
+				urls.map(url => {
 
 					return Promise.all([
 						cache.delete(url),
@@ -67,7 +66,6 @@ self.addEventListener("message", function(event) {
 					]);
 
 				})
-
 			);
 
 		})
@@ -85,14 +83,14 @@ function notifyImageCacheResult(clientId, url, cached) {
 		console.warn("[SW] Missing clientId:", url);
 		return Promise.resolve();
 	}
-	
+
 	if (!cached) {
 		console.warn("[SW] Image caching failed:", url);
 	}
 
 	return self.clients.get(clientId)
 
-		.then(function (client) {
+		.then(client => {
 
 			if (client) {
 
@@ -112,7 +110,7 @@ function notifyImageCacheResult(clientId, url, cached) {
 
 		})
 
-		.catch(function (err) {
+		.catch(err => {
 
 			console.error("[SW] Notification error:", err, url);
 
@@ -124,9 +122,9 @@ function notifyImageCacheResult(clientId, url, cached) {
 // FETCH
 // =====================================================
 
-self.addEventListener("fetch", function (event) {
+self.addEventListener("fetch", event => {
 
-	let request = event.request;
+	const request = event.request;
 
 	// -------------------------------------------------
 	// Only GET
@@ -140,7 +138,7 @@ self.addEventListener("fetch", function (event) {
 	// Only HTTP / HTTPS
 	// -------------------------------------------------
 
-	let url = new URL(request.url);
+	const url = new URL(request.url);
 
 	if (
 		url.protocol !== "http:" &&
@@ -154,8 +152,8 @@ self.addEventListener("fetch", function (event) {
 	// -------------------------------------------------
 
 	if (
-		request.cache === "only-if-cached"
-		&& request.mode !== "same-origin"
+		request.cache === "only-if-cached" &&
+		request.mode !== "same-origin"
 	) {
 		return;
 	}
@@ -192,7 +190,7 @@ self.addEventListener("fetch", function (event) {
 function handleCOIRequest(request) {
 
 	let requestToFetch = request;
-	let url = new URL(request.url);
+	const url = new URL(request.url);
 
 	// Apply credentialless to cross-origin no-cors requests
 	if (
@@ -200,14 +198,16 @@ function handleCOIRequest(request) {
 		request.mode === "no-cors" &&
 		url.origin !== self.location.origin
 	) {
+
 		requestToFetch = new Request(request, {
 			credentials: "omit"
 		});
+
 	}
 
 	return fetch(requestToFetch)
 
-		.then(function (response) {
+		.then(response => {
 
 			// Modify headers only for navigation requests
 			if (
@@ -218,7 +218,7 @@ function handleCOIRequest(request) {
 				return response;
 			}
 
-			let newHeaders = new Headers(response.headers);
+			const newHeaders = new Headers(response.headers);
 
 			newHeaders.set(
 				"Cross-Origin-Embedder-Policy",
@@ -250,7 +250,7 @@ function handleCOIRequest(request) {
 
 		})
 
-		.catch(function (error) {
+		.catch(error => {
 
 			console.error(
 				"[SW] COI fetch failed:",
@@ -269,6 +269,7 @@ function handleCOIRequest(request) {
 // =====================================================
 
 function createPreloadResponse() {
+
 	return new Response(
 		new Uint8Array([
 			71, 73, 70, 56, 57, 97,
@@ -286,7 +287,9 @@ function createPreloadResponse() {
 			}
 		}
 	);
+
 }
+
 
 function handleImageRequest(event, request) {
 
@@ -301,11 +304,11 @@ function handleImageRequest(event, request) {
 
 	return caches.open(CACHE_NAME)
 
-		.then(function (cache) {
+		.then(cache => {
 
 			return cache.match(cacheRequest)
 
-				.then(function (cached) {
+				.then(cached => {
 
 					// -------------------------------------------------
 					// CACHE HIT
@@ -320,7 +323,7 @@ function handleImageRequest(event, request) {
 								event.clientId,
 								cacheRequest.url,
 								true
-							).then(function () {
+							).then(() => {
 								return createPreloadResponse();
 							});
 
@@ -339,7 +342,7 @@ function handleImageRequest(event, request) {
 							event.clientId,
 							cacheRequest.url,
 							true
-						).then(function () {
+						).then(() => {
 
 							// Opaque responses cannot be safely served
 							// from Cache Storage in this COEP setup.
@@ -361,17 +364,17 @@ function handleImageRequest(event, request) {
 
 					return fetchAndCache(cache, cacheRequest)
 
-						.then(function (response) {
+						.then(response => {
 
 							return cache.match(cacheRequest)
 
-								.then(function (cached) {
+								.then(cached => {
 
 									return notifyImageCacheResult(
 										event.clientId,
 										cacheRequest.url,
 										!!cached
-									).then(function () {
+									).then(() => {
 
 										return isPreload
 											? createPreloadResponse()
@@ -397,7 +400,7 @@ function refreshIfNeeded(cache, request) {
 
 	return isFresh(cache, request)
 
-		.then(function (fresh) {
+		.then(fresh => {
 
 			if (!fresh) {
 				return fetchAndCache(cache, request);
@@ -405,7 +408,7 @@ function refreshIfNeeded(cache, request) {
 
 		})
 
-		.catch(function (err) {
+		.catch(err => {
 
 			console.log(
 				"[SW] refresh failed -",
@@ -423,7 +426,7 @@ function refreshIfNeeded(cache, request) {
 
 function fetchAndCache(cache, request) {
 
-	let key = request.url;
+	const key = request.url;
 
 
 	// -------------------------------------------------
@@ -434,11 +437,11 @@ function fetchAndCache(cache, request) {
 
 		return IN_FLIGHT.get(key)
 
-			.catch(function () {
+			.catch(() => {
 
 				return cache.match(request)
 
-					.then(function (fallback) {
+					.then(fallback => {
 
 						if (fallback && fallback.type !== "opaque") {
 							return fallback;
@@ -457,9 +460,9 @@ function fetchAndCache(cache, request) {
 	// FETCH
 	// -------------------------------------------------
 
-	let promise = fetchImageRequest(request)
+	const promise = fetchImageRequest(request)
 
-		.then(function (response) {
+		.then(response => {
 
 			// -------------------------------------------------
 			// EMPTY RESPONSE
@@ -483,8 +486,8 @@ function fetchAndCache(cache, request) {
 			// -------------------------------------------------
 
 			if (
-				response.status !== 200
-				&& response.type !== "opaque"
+				response.status !== 200 &&
+				response.type !== "opaque"
 			) {
 
 				console.log(
@@ -508,7 +511,7 @@ function fetchAndCache(cache, request) {
 					response.clone()
 				)
 
-				.then(function () {
+				.then(() => {
 
 					return cache.put(
 						new Request(getMetaKey(key)),
@@ -517,13 +520,13 @@ function fetchAndCache(cache, request) {
 
 				})
 
-				.then(function () {
+				.then(() => {
 
 					return response;
 
 				})
 
-				.catch(function (err) {
+				.catch(err => {
 
 					console.warn(
 						"[SW] Opaque image cache update failed:",
@@ -534,6 +537,7 @@ function fetchAndCache(cache, request) {
 					return response;
 
 				});
+
 			}
 
 
@@ -541,10 +545,8 @@ function fetchAndCache(cache, request) {
 			// VALIDATE CONTENT TYPE
 			// -------------------------------------------------
 
-			let contentType =
-				response.headers.get(
-					"content-type"
-				) || "";
+			const contentType =
+				response.headers.get("content-type") || "";
 
 
 			if (
@@ -567,11 +569,11 @@ function fetchAndCache(cache, request) {
 
 			return response.clone().blob()
 
-				.then(function (blob) {
+				.then(blob => {
 
 					if (
-						!blob
-						|| blob.size === 0
+						!blob ||
+						blob.size === 0
 					) {
 
 						console.log(
@@ -587,8 +589,7 @@ function fetchAndCache(cache, request) {
 					// CACHE
 					// -------------------------------------------------
 
-					let responseClone =
-						response.clone();
+					const responseClone = response.clone();
 
 
 					return Promise.all([
@@ -599,24 +600,23 @@ function fetchAndCache(cache, request) {
 						),
 
 						cache.put(
-							new Request(
-								getMetaKey(key)
-							),
+							new Request(getMetaKey(key)),
 
 							new Response(
 								Date.now().toString()
 							)
+
 						)
 
 					])
 
-					.then(function () {
+					.then(() => {
 
 						return response;
 
 					})
 
-					.catch(function (err) {
+					.catch(err => {
 
 						console.log(
 							"[SW] caching failed -",
@@ -632,7 +632,7 @@ function fetchAndCache(cache, request) {
 
 		})
 
-		.catch(function (err) {
+		.catch(err => {
 
 			console.log(
 				"[SW] fetch failed -",
@@ -641,17 +641,21 @@ function fetchAndCache(cache, request) {
 			);
 
 			return cache.match(request)
-				.then(function (fallback) {
+				.then(fallback => {
+
 					if (fallback && fallback.type !== "opaque") {
 						return fallback;
 					}
+
 					return new Response("", {
 						status: 503
 					});
+
 				});
+
 		})
 
-		.finally(function () {
+		.finally(() => {
 
 			IN_FLIGHT.delete(key);
 
@@ -679,7 +683,7 @@ function fetchAndCache(cache, request) {
 
 function fetchImageRequest(request, skipCors = false) {
 
-	let url = new URL(request.url);
+	const url = new URL(request.url);
 
 	// Cross-origin no-cors
 	if (
@@ -691,7 +695,7 @@ function fetchImageRequest(request, skipCors = false) {
 		// Skip CORS if opaque response is already cached
 		if (skipCors) {
 
-			let fallbackRequest = new Request(request, {
+			const fallbackRequest = new Request(request, {
 				credentials: "omit"
 			});
 
@@ -700,14 +704,14 @@ function fetchImageRequest(request, skipCors = false) {
 
 
 		// Try CORS first
-		let corsRequest = new Request(request, {
+		const corsRequest = new Request(request, {
 			mode: "cors",
 			credentials: "omit"
 		});
 
 		return fetch(corsRequest)
 
-			.catch(function (corsError) {
+			.catch(() => {
 
 				console.log(
 					"%c INFO ",
@@ -717,7 +721,7 @@ function fetchImageRequest(request, skipCors = false) {
 				);
 
 				// Fallback to credentialless no-cors
-				let fallbackRequest = new Request(request, {
+				const fallbackRequest = new Request(request, {
 					credentials: "omit"
 				});
 
@@ -744,21 +748,18 @@ function isFresh(cache, request) {
 		)
 	)
 
-	.then(function (meta) {
+	.then(meta => {
 
 		if (!meta) {
 			return false;
 		}
 
-
 		return meta.text()
 
-			.then(function (time) {
+			.then(time => {
 
 				return (
-					Date.now()
-					- Number(time)
-					< MAX_AGE
+					Date.now() - Number(time) < MAX_AGE
 				);
 
 			});
@@ -785,16 +786,14 @@ function cleanupOldCache() {
 
 	return caches.keys()
 
-		.then(function (keys) {
+		.then(keys => {
 
 			return Promise.all(
 
-				keys.map(function (name) {
+				keys.map(name => {
 
 					if (name !== CACHE_NAME) {
-
 						return caches.delete(name);
-
 					}
 
 				})
@@ -803,79 +802,66 @@ function cleanupOldCache() {
 
 		})
 
-		.then(function () {
+		.then(() => {
 
-			return caches.open(
-				CACHE_NAME
-			);
+			return caches.open(CACHE_NAME);
 
 		})
 
-		.then(function (cache) {
+		.then(cache => {
 
 			return cache.keys()
 
-				.then(function (requests) {
+				.then(requests => {
 
-					let chain =
-						Promise.resolve();
+					let chain = Promise.resolve();
 
 
-					requests.forEach(function (request) {
+					requests.forEach(request => {
 
 						// -------------------------------------------------
 						// skip meta entries
 						// -------------------------------------------------
 
 						if (
-							request.url.indexOf(
-								META_SUFFIX
-							) !== -1
+							request.url.indexOf(META_SUFFIX) !== -1
 						) {
 							return;
 						}
 
 
-						chain = chain.then(function () {
+						chain = chain.then(() => {
 
-							let metaKey =
-								getMetaKey(
-									request.url
-								);
+							const metaKey = getMetaKey(request.url);
 
 
 							return cache.match(
 								new Request(metaKey)
 							)
 
-							.then(function (meta) {
+							.then(meta => {
 
 								if (!meta) {
 									return;
 								}
 
-
 								return meta.text()
 
-									.then(function (time) {
+									.then(time => {
 
 										if (
-											Date.now()
-											- Number(time)
-											> MAX_AGE
+											Date.now() - Number(time) > MAX_AGE
 										) {
 
-											return cache.delete(
-												request
-											)
+											return cache.delete(request)
 
-											.then(function () {
+												.then(() => {
 
-												return cache.delete(
-													new Request(metaKey)
-												);
+													return cache.delete(
+														new Request(metaKey)
+													);
 
-											});
+												});
 
 										}
 
