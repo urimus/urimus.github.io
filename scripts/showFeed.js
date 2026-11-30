@@ -567,7 +567,6 @@ function showFeedData(type, source, lang, result) {
 			processedDiv.style.display = "block";
 			adjustFeedScrollDiv();
 
-			removeUnusedCacheAndUpdates(source, type, result, true);
 			// 10 updates simultaneously only
 			let updatingCount = 0;
 			for (let i = 0; i < totalEntries; i++) {
@@ -2052,13 +2051,15 @@ function optimizeUpdateResult(type, source, lang, resultOrig) {
 		}
 	}
 
-	if (!isExternallyUpdated) removeUnusedCacheAndUpdates(source, type, result, false, locStUpdateData);
 	if ("serviceWorker" in navigator) {
 		requestIdleCallback(() => {
 			navigator.serviceWorker.ready.then(() => {
 				preloadImages([...additMediaUrls], "additional media");
 			});
 		});
+	}
+	if (!(isExternallyUpdated && result.totalUpdated === totalEntries)) {
+		removeUnusedCacheAndUpdates(source, type, result, isExternallyUpdated, locStUpdateData);
 	}
 
 	// --- Sort Feed by Date Desc ---
