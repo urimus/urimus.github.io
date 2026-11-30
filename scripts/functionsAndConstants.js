@@ -200,23 +200,10 @@ function removeUnusedCacheAndUpdates(source, type, result, updates) {
 			}
 
 			if (!registration.active || !unusedImages.size) return;
-
-			// Exclude images that are still used in current entries
-			for (const entry of result.entries) {
-				for (const media of [
-					entry.media,
-					...(entry.additMedia ?? [])
-				]) {
-					if (media?.url) unusedImages.delete(media.url);
-				}
-			}
-
-			if (unusedImages.size) {
-				registration.active.postMessage({
-					type: "DELETE_CACHED_IMAGES",
-					urls: [...unusedImages]
-				});
-			}
+			registration.active.postMessage({
+				type: "DELETE_CACHED_IMAGES",
+				urls: [...unusedImages]
+			});
 		});
 	}
 }
