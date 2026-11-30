@@ -25,7 +25,6 @@ const IN_FLIGHT = new Map();
 
 const coepCredentialless = true;
 
-
 // =====================================================
 // INSTALL / ACTIVATE
 // =====================================================
@@ -33,7 +32,6 @@ const coepCredentialless = true;
 self.addEventListener("install", () => {
 	self.skipWaiting();
 });
-
 
 self.addEventListener("activate", event => {
 	event.waitUntil(
@@ -47,7 +45,6 @@ self.addEventListener("activate", event => {
 // =====================================================
 
 self.addEventListener("message", event => {
-
 	if (!event.data || event.data.type !== "DELETE_CACHED_IMAGES") {
 		return;
 	}
@@ -56,21 +53,16 @@ self.addEventListener("message", event => {
 
 	event.waitUntil(
 		caches.open(CACHE_NAME).then(cache => {
-
 			return Promise.all(
 				urls.map(url => {
-
 					return Promise.all([
 						cache.delete(url),
 						cache.delete(getMetaKey(url))
 					]);
-
 				})
 			);
-
 		})
 	);
-
 });
 
 // =====================================================
@@ -78,7 +70,6 @@ self.addEventListener("message", event => {
 // =====================================================
 
 function notifyImageCacheResult(clientId, url, cached) {
-
 	if (!clientId) {
 		console.warn("[SW] Missing clientId:", url);
 		return Promise.resolve();
@@ -89,33 +80,20 @@ function notifyImageCacheResult(clientId, url, cached) {
 	}
 
 	return self.clients.get(clientId)
-
 		.then(client => {
-
 			if (client) {
-
 				client.postMessage({
-
 					type: "IMAGE_CACHE_RESULT",
 					url: url,
 					cached: cached
-
 				});
-
 			} else {
-
 				console.warn("[SW] Client not found:", clientId, url);
-
 			}
-
 		})
-
 		.catch(err => {
-
 			console.error("[SW] Notification error:", err, url);
-
 		});
-
 }
 
 // =====================================================
@@ -123,7 +101,6 @@ function notifyImageCacheResult(clientId, url, cached) {
 // =====================================================
 
 self.addEventListener("fetch", event => {
-
 	const request = event.request;
 
 	// -------------------------------------------------
@@ -158,17 +135,14 @@ self.addEventListener("fetch", event => {
 		return;
 	}
 
-
 	// =================================================
 	// IMAGE
 	// =================================================
 
 	if (request.destination === "image") {
-
 		event.respondWith(
 			handleImageRequest(event, request)
 		);
-
 		return;
 	}
 
@@ -179,16 +153,13 @@ self.addEventListener("fetch", event => {
 	event.respondWith(
 		handleCOIRequest(request)
 	);
-
 });
-
 
 // =====================================================
 // COI REQUEST HANDLER
 // =====================================================
 
 function handleCOIRequest(request) {
-
 	let requestToFetch = request;
 	const url = new URL(request.url);
 
@@ -198,17 +169,13 @@ function handleCOIRequest(request) {
 		request.mode === "no-cors" &&
 		url.origin !== self.location.origin
 	) {
-
 		requestToFetch = new Request(request, {
 			credentials: "omit"
 		});
-
 	}
 
 	return fetch(requestToFetch)
-
 		.then(response => {
-
 			// Modify headers only for navigation requests
 			if (
 				request.mode !== "navigate" ||
@@ -247,21 +214,15 @@ function handleCOIRequest(request) {
 					headers: newHeaders
 				}
 			);
-
 		})
-
 		.catch(error => {
-
 			console.error(
 				"[SW] COI fetch failed:",
 				request.url,
 				error
 			);
-
 			return Response.error();
-
 		});
-
 }
 
 // =====================================================
@@ -269,7 +230,6 @@ function handleCOIRequest(request) {
 // =====================================================
 
 function createPreloadResponse() {
-
 	return new Response(
 		new Uint8Array([
 			71, 73, 70, 56, 57, 97,
@@ -287,12 +247,9 @@ function createPreloadResponse() {
 			}
 		}
 	);
-
 }
 
-
 function handleImageRequest(event, request) {
-
 	const originalUrl = new URL(request.url);
 	const isPreload = originalUrl.searchParams.has("preload");
 
@@ -303,22 +260,16 @@ function handleImageRequest(event, request) {
 		: request;
 
 	return caches.open(CACHE_NAME)
-
 		.then(cache => {
-
 			return cache.match(cacheRequest)
-
 				.then(cached => {
-
 					// -------------------------------------------------
 					// CACHE HIT
 					// -------------------------------------------------
 
 					if (cached) {
-
 						// PRELOAD HIT
 						if (isPreload) {
-
 							return notifyImageCacheResult(
 								event.clientId,
 								cacheRequest.url,
@@ -326,16 +277,13 @@ function handleImageRequest(event, request) {
 							).then(() => {
 								return createPreloadResponse();
 							});
-
 						}
 
 						// Normal image request
 						if (cached.type !== "opaque") {
-
 							event.waitUntil(
 								refreshIfNeeded(cache, cacheRequest)
 							);
-
 						}
 
 						return notifyImageCacheResult(
@@ -343,7 +291,6 @@ function handleImageRequest(event, request) {
 							cacheRequest.url,
 							true
 						).then(() => {
-
 							// Opaque responses cannot be safely served
 							// from Cache Storage in this COEP setup.
 							// Fetch the image again instead.
@@ -352,44 +299,30 @@ function handleImageRequest(event, request) {
 							}
 
 							return cached;
-
 						});
-
 					}
-
 
 					// -------------------------------------------------
 					// CACHE MISS
 					// -------------------------------------------------
 
 					return fetchAndCache(cache, cacheRequest)
-
 						.then(response => {
-
 							return cache.match(cacheRequest)
-
 								.then(cached => {
-
 									return notifyImageCacheResult(
 										event.clientId,
 										cacheRequest.url,
 										!!cached
 									).then(() => {
-
 										return isPreload
 											? createPreloadResponse()
 											: response;
-
 									});
-
 								});
-
 						});
-
 				});
-
 		});
-
 }
 
 // =====================================================
@@ -397,87 +330,62 @@ function handleImageRequest(event, request) {
 // =====================================================
 
 function refreshIfNeeded(cache, request) {
-
 	return isFresh(cache, request)
-
 		.then(fresh => {
-
 			if (!fresh) {
 				return fetchAndCache(cache, request);
 			}
-
 		})
-
 		.catch(err => {
-
 			console.log(
 				"[SW] refresh failed -",
 				err
 			);
-
 		});
-
 }
-
 
 // =====================================================
 // FETCH + CACHE
 // =====================================================
 
 function fetchAndCache(cache, request) {
-
 	const key = request.url;
-
 
 	// -------------------------------------------------
 	// DEDUPE SAME REQUESTS
 	// -------------------------------------------------
 
 	if (IN_FLIGHT.has(key)) {
-
 		return IN_FLIGHT.get(key)
-
 			.catch(() => {
-
 				return cache.match(request)
-
 					.then(fallback => {
-
 						if (fallback && fallback.type !== "opaque") {
 							return fallback;
 						}
 
 						throw new Error("fetch failed");
-
 					});
-
 			});
-
 	}
-
 
 	// -------------------------------------------------
 	// FETCH
 	// -------------------------------------------------
 
 	const promise = fetchImageRequest(request)
-
 		.then(response => {
-
 			// -------------------------------------------------
 			// EMPTY RESPONSE
 			// -------------------------------------------------
 
 			if (!response) {
-
 				console.log(
 					"[SW] caching failed - empty response:",
 					request.url
 				);
-
 				return response;
 			}
-
 
 			// -------------------------------------------------
 			// ALLOW:
@@ -489,57 +397,41 @@ function fetchAndCache(cache, request) {
 				response.status !== 200 &&
 				response.type !== "opaque"
 			) {
-
 				console.log(
 					"[SW] caching failed - bad status:",
 					response.status,
 					request.url
 				);
-
 				return response;
 			}
-
 
 			// -------------------------------------------------
 			// OPAQUE RESPONSE
 			// -------------------------------------------------
 
 			if (response.type === "opaque") {
-
 				return cache.put(
 					request,
 					response.clone()
 				)
-
 				.then(() => {
-
 					return cache.put(
 						new Request(getMetaKey(key)),
 						new Response(Date.now().toString())
 					);
-
 				})
-
 				.then(() => {
-
 					return response;
-
 				})
-
 				.catch(err => {
-
 					console.warn(
 						"[SW] Opaque image cache update failed:",
 						err,
 						request.url
 					);
-
 					return response;
-
 				});
-
 			}
-
 
 			// -------------------------------------------------
 			// VALIDATE CONTENT TYPE
@@ -548,42 +440,33 @@ function fetchAndCache(cache, request) {
 			const contentType =
 				response.headers.get("content-type") || "";
 
-
 			if (
 				contentType.indexOf("image/") !== 0
 			) {
-
 				console.log(
 					"[SW] caching failed - invalid content-type:",
 					contentType,
 					request.url
 				);
-
 				return response;
 			}
-
 
 			// -------------------------------------------------
 			// VERIFY IMAGE DATA
 			// -------------------------------------------------
 
 			return response.clone().blob()
-
 				.then(blob => {
-
 					if (
 						!blob ||
 						blob.size === 0
 					) {
-
 						console.log(
 							"[SW] caching failed - empty image:",
 							request.url
 						);
-
 						return response;
 					}
-
 
 					// -------------------------------------------------
 					// CACHE
@@ -591,49 +474,32 @@ function fetchAndCache(cache, request) {
 
 					const responseClone = response.clone();
 
-
 					return Promise.all([
-
 						cache.put(
 							request,
 							responseClone
 						),
-
 						cache.put(
 							new Request(getMetaKey(key)),
-
 							new Response(
 								Date.now().toString()
 							)
-
 						)
-
 					])
-
 					.then(() => {
-
 						return response;
-
 					})
-
 					.catch(err => {
-
 						console.log(
 							"[SW] caching failed -",
 							err,
 							request.url
 						);
-
 						return response;
-
 					});
-
 				});
-
 		})
-
 		.catch(err => {
-
 			console.log(
 				"[SW] fetch failed -",
 				err,
@@ -642,7 +508,6 @@ function fetchAndCache(cache, request) {
 
 			return cache.match(request)
 				.then(fallback => {
-
 					if (fallback && fallback.type !== "opaque") {
 						return fallback;
 					}
@@ -650,27 +515,19 @@ function fetchAndCache(cache, request) {
 					return new Response("", {
 						status: 503
 					});
-
 				});
-
 		})
-
 		.finally(() => {
-
 			IN_FLIGHT.delete(key);
-
 		});
-
 
 	IN_FLIGHT.set(
 		key,
 		promise
 	);
 
-
 	return promise;
 }
-
 
 // =====================================================
 // IMAGE FETCH
@@ -682,7 +539,6 @@ function fetchAndCache(cache, request) {
 // =====================================================
 
 function fetchImageRequest(request, skipCors = false) {
-
 	const url = new URL(request.url);
 
 	// Cross-origin no-cors
@@ -691,17 +547,14 @@ function fetchImageRequest(request, skipCors = false) {
 		request.mode === "no-cors" &&
 		url.origin !== self.location.origin
 	) {
-
 		// Skip CORS if opaque response is already cached
 		if (skipCors) {
-
 			const fallbackRequest = new Request(request, {
 				credentials: "omit"
 			});
 
 			return fetch(fallbackRequest);
 		}
-
 
 		// Try CORS first
 		const corsRequest = new Request(request, {
@@ -710,9 +563,7 @@ function fetchImageRequest(request, skipCors = false) {
 		});
 
 		return fetch(corsRequest)
-
 			.catch(() => {
-
 				console.log(
 					"%c INFO ",
 					"background: #60a5fa; color: #ffffff; font-weight: bold; padding: 3px 7px; border-radius: 10px;",
@@ -726,48 +577,35 @@ function fetchImageRequest(request, skipCors = false) {
 				});
 
 				return fetch(fallbackRequest);
-
 			});
-
 	}
 
 	return fetch(request);
 }
-
-
 
 // =====================================================
 // TTL CHECK
 // =====================================================
 
 function isFresh(cache, request) {
-
 	return cache.match(
 		new Request(
 			getMetaKey(request.url)
 		)
 	)
-
 	.then(meta => {
-
 		if (!meta) {
 			return false;
 		}
 
 		return meta.text()
-
 			.then(time => {
-
 				return (
 					Date.now() - Number(time) < MAX_AGE
 				);
-
 			});
-
 	});
-
 }
-
 
 // =====================================================
 // META KEY
@@ -777,48 +615,30 @@ function getMetaKey(url) {
 	return url + META_SUFFIX;
 }
 
-
 // =====================================================
 // CLEANUP
 // =====================================================
 
 function cleanupOldCache() {
-
 	return caches.keys()
-
 		.then(keys => {
-
 			return Promise.all(
-
 				keys.map(name => {
-
 					if (name !== CACHE_NAME) {
 						return caches.delete(name);
 					}
-
 				})
-
 			);
-
 		})
-
 		.then(() => {
-
 			return caches.open(CACHE_NAME);
-
 		})
-
 		.then(cache => {
-
 			return cache.keys()
-
 				.then(requests => {
-
 					let chain = Promise.resolve();
 
-
 					requests.forEach(request => {
-
 						// -------------------------------------------------
 						// skip meta entries
 						// -------------------------------------------------
@@ -829,55 +649,35 @@ function cleanupOldCache() {
 							return;
 						}
 
-
 						chain = chain.then(() => {
-
 							const metaKey = getMetaKey(request.url);
-
 
 							return cache.match(
 								new Request(metaKey)
 							)
-
 							.then(meta => {
-
 								if (!meta) {
 									return;
 								}
 
 								return meta.text()
-
 									.then(time => {
-
 										if (
 											Date.now() - Number(time) > MAX_AGE
 										) {
-
 											return cache.delete(request)
-
 												.then(() => {
-
 													return cache.delete(
 														new Request(metaKey)
 													);
-
 												});
-
 										}
-
 									});
-
 							});
-
 						});
-
 					});
 
-
 					return chain;
-
 				});
-
 		});
-
 }

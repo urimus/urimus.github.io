@@ -11,26 +11,33 @@ const imageCacheResults = new Map();
 const imageCacheStatus = new Map();
 
 if ("serviceWorker" in navigator) {
-	let reloadedBySelf = sessionStorage.getItem("coiReloadedBySelf");
+
+	const reloadedBySelf = sessionStorage.getItem("coiReloadedBySelf");
 	sessionStorage.removeItem("coiReloadedBySelf");
 
-	navigator.serviceWorker.addEventListener("controllerchange", function () {
+	navigator.serviceWorker.addEventListener("controllerchange", () => {
 		console.log("[Service Worker] Controller changed. crossOriginIsolated:", crossOriginIsolated);
+
 		if (reloadedBySelf) {
 			console.log("[Service Worker] Reload already performed. No further reload.");
 			return;
 		}
+
 		sessionStorage.setItem("coiReloadedBySelf", "controllerchange");
 		console.log("[Service Worker] Reloading page after controller change.");
 		window.location.reload();
 	});
 
-	navigator.serviceWorker.register("/serviceWorker.js", { scope: "/" })
-	.then(function (registration) {
+	navigator.serviceWorker.register("/serviceWorker.js", {
+		scope: "/"
+	})
+	.then(registration => {
 		console.log("[Service Worker] Registered. crossOriginIsolated:", crossOriginIsolated);
-		registration.addEventListener("updatefound", function () {
+
+		registration.addEventListener("updatefound", () => {
 			console.log("[Service Worker] Update found. Installing new version.");
 		});
+
 		if (registration.active && !navigator.serviceWorker.controller) {
 			console.log("[Service Worker] Active worker is not controlling the page.");
 			sessionStorage.setItem("coiReloadedBySelf", "notcontrolling");
@@ -38,26 +45,32 @@ if ("serviceWorker" in navigator) {
 			window.location.reload();
 			return;
 		}
+
 		console.log("[Service Worker] Controller:", navigator.serviceWorker.controller ? "active" : "none");
 	})
-	.catch(function (error) {
+	.catch(error => {
 		console.log("[Service Worker] Registration failed:", error);
 	});
-	
-	navigator.serviceWorker.addEventListener("message", function (event) {
+
+	navigator.serviceWorker.addEventListener("message", event => {
 		if (!event.data || event.data.type !== "IMAGE_CACHE_RESULT") return;
+
 		const url = event.data.url;
+
 		if (event.data.cached) {
 			imageCacheStatus.set(url, true);
 		}
+
 		const pending = imageCacheResults.get(url);
 		if (!pending) return;
+
 		clearTimeout(pending.timeout);
 		imageCacheResults.delete(url);
 		pending.resolve(event.data.cached);
 	});
 
 }
+
 
 // --- tab navigation ---
 function keyboardClick(event, el) {
@@ -111,24 +124,24 @@ function handleBackForward() {
 	});
 }
 
-window.addEventListener('pageshow', function (event) {
+window.addEventListener("pageshow", event => {
 	const navEntries = performance.getEntriesByType("navigation");
 	const nav = navEntries && navEntries.length ? navEntries[0] : null;
 	const isBackForward = (nav && nav.type === "back_forward") ||
-						(performance.navigation && performance.navigation.type === 2) ||
-						event.persisted;
+		(performance.navigation && performance.navigation.type === 2) ||
+		event.persisted;
+
 	if (isBackForward) {
 		handleBackForward();
 	}
 });
 
-window.addEventListener('popstate', function () {
+window.addEventListener("popstate", () => {
 	handleBackForward();
 });
 
 // --- preload ---
 function waitImageCacheResult(url) {
-
 	if (imageCacheStatus.get(url) === true) {
 		return Promise.resolve(true);
 	}
@@ -141,7 +154,7 @@ function waitImageCacheResult(url) {
 
 	let resolvePromise;
 
-	const promise = new Promise(function (resolve) {
+	const promise = new Promise(resolve => {
 		resolvePromise = resolve;
 	});
 
@@ -151,14 +164,12 @@ function waitImageCacheResult(url) {
 		timeout: null
 	};
 
-	pending.timeout = setTimeout(function () {
-
+	pending.timeout = setTimeout(() => {
 		caches.open("image-cache")
-			.then(function (cache) {
+			.then(cache => {
 				return cache.match(url);
 			})
-			.then(function (response) {
-
+			.then(response => {
 				if (imageCacheResults.get(url) !== pending) return;
 
 				imageCacheResults.delete(url);
@@ -170,42 +181,36 @@ function waitImageCacheResult(url) {
 				}
 
 				pending.resolve(!!response);
-
 			})
-			.catch(function () {
-
+			.catch(() => {
 				if (imageCacheResults.get(url) !== pending) return;
 
 				imageCacheResults.delete(url);
 				console.warn("[Image Cache] Timeout:", url);
 				pending.resolve(false);
-
 			});
-
 	}, 10000);
 
 	imageCacheResults.set(url, pending);
 
 	caches.open("image-cache")
-		.then(function (cache) {
+		.then(cache => {
 			return cache.match(url);
 		})
-		.then(function (response) {
-
+		.then(response => {
 			if (!response) return;
-
 			if (imageCacheResults.get(url) !== pending) return;
 
 			clearTimeout(pending.timeout);
 			imageCacheResults.delete(url);
 			imageCacheStatus.set(url, true);
 			pending.resolve(true);
-
 		})
-		.catch(function () {});
+		.catch(() => {});
 
 	return promise;
 }
+
 
 function round(num, digits = 4) {
 	const factor = 10 ** digits;
@@ -379,10 +384,11 @@ document.addEventListener("DOMContentLoaded", () => {
 	}
 });
 
-window.addEventListener('resize', function(event) {
+window.addEventListener("resize", () => {
 	processPageResize();
 });
-screen.orientation.addEventListener('change', function(event) {
+
+screen.orientation.addEventListener("change", () => {
 	processPageResize();
 });
 
