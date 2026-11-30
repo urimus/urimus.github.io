@@ -129,7 +129,7 @@ function updateAboutMeImage2(lang, i, loadAttempt = 1) {
 				newEntry.media.url = item.enclosure._attributes.url;
 				newEntry.media.comment = "";
 			}
-			removeUnusedCacheAndUpdates("nasa", "image", result);
+			removeUnusedCacheAndUpdates("nasa", "image", result, false);
 			updateAboutMeImage3(lang, i);
 		},
 		error => {
