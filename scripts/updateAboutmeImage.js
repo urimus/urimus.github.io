@@ -130,6 +130,17 @@ function updateAboutMeImage2(lang, i, loadAttempt = 1) {
 				newEntry.media.comment = "";
 			}
 			removeUnusedCacheAndUpdates("nasa", "image", result, false);
+			if ("serviceWorker" in navigator) {
+				requestIdleCallback(() => {
+					navigator.serviceWorker.ready.then(() => {
+						if (!imagesCachingStarted) {
+							imagesCachingStarted = true;
+							preloadImagesGeneral();
+							preloadImagesIOTD();
+						}
+					});
+				});
+			}
 			updateAboutMeImage3(lang, i);
 		},
 		error => {
@@ -217,17 +228,6 @@ function updateAboutMeImage3(lang, i) {
 	Img.onload = function () {
 		const Img2 = document.getElementById("iotd");
 		Img2.replaceWith(Img);
-		if ("serviceWorker" in navigator) {
-			requestIdleCallback(() => {
-				navigator.serviceWorker.ready.then(() => {
-					if (!imagesCachingStarted) {
-						imagesCachingStarted = true;
-						preloadImagesGeneral();
-						preloadImagesIOTD();
-					}
-				});
-			});
-		}
 		correctInformationDiv();
 	}
 	const url = new URL(entry.media.url);

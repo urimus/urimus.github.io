@@ -2051,16 +2051,16 @@ function optimizeUpdateResult(type, source, lang, resultOrig) {
 		}
 	}
 
+	const totalEntries = result.entries.length;
+	if (!(isExternallyUpdated && result.totalUpdated === totalEntries)) {
+		removeUnusedCacheAndUpdates(source, type, result, isExternallyUpdated, locStUpdateData);
+	}
 	if ("serviceWorker" in navigator) {
 		requestIdleCallback(() => {
 			navigator.serviceWorker.ready.then(() => {
 				preloadImages([...additMediaUrls], "additional media");
 			});
 		});
-	}
-	const totalEntries = result.entries.length;
-	if (!(isExternallyUpdated && result.totalUpdated === totalEntries)) {
-		removeUnusedCacheAndUpdates(source, type, result, isExternallyUpdated, locStUpdateData);
 	}
 
 	// --- Sort Feed by Date Desc ---
