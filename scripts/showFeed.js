@@ -567,6 +567,7 @@ function showFeedData(type, source, lang, result) {
 			processedDiv.style.display = "block";
 			adjustFeedScrollDiv();
 
+			removeUnusedCacheAndUpdates(source, type, result, true);
 			// 10 updates simultaneously only
 			let updatingCount = 0;
 			for (let i = 0; i < totalEntries; i++) {
@@ -2145,7 +2146,6 @@ function checkProcessedCount(source, type, result, lang, controller, pf = 1) {
 	}
 
 	if (processedCount == totalEntries) {
-		removeUnusedCacheAndUpdates(source, type, result, true);
 		const table2 = document.getElementById("messagetable");
 		table2.replaceChildren();
 		adjustFeedScrollDiv();
