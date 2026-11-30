@@ -2058,12 +2058,12 @@ function optimizeUpdateResult(type, source, lang, resultOrig) {
 			});
 		});
 	}
+	const totalEntries = result.entries.length;
 	if (!(isExternallyUpdated && result.totalUpdated === totalEntries)) {
 		removeUnusedCacheAndUpdates(source, type, result, isExternallyUpdated, locStUpdateData);
 	}
 
 	// --- Sort Feed by Date Desc ---
-	const totalEntries = result.entries.length;
 	for (let i = totalEntries - 1; i >= 0; i--) {
 		for (let j = 1; j <= i; j++) {
 			if (result.entries[j - 1].date_ms < result.entries[j].date_ms) {
