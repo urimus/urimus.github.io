@@ -169,16 +169,18 @@ function removeUnusedCacheAndUpdates(source, type, result, isExternallyUpdated, 
 			delete updates[link];
 		}
 	}
-	
-	// Exclude images that are still used in current entries
-	for (const entry of result.entries) {
-		for (const media of [
-			entry.media,
-			...(entry.additMedia ?? [])
-		]) {
-			const mediaUrl = media?.url;
-			if (!mediaUrl || mediaUrl === "images/icons/error/no_image.png") continue;
-			unusedImages.delete(media.url);
+
+	if (unusedImages.size) {
+		// Exclude images that are still used in current entries
+		for (const entry of result.entries) {
+			for (const media of [
+				entry.media,
+				...(entry.additMedia ?? [])
+			]) {
+				const mediaUrl = media?.url;
+				if (!mediaUrl || mediaUrl === "images/icons/error/no_image.png") continue;
+				unusedImages.delete(media.url);
+			}
 		}
 	}
 
@@ -204,7 +206,6 @@ function removeUnusedCacheAndUpdates(source, type, result, isExternallyUpdated, 
 					};
 					hasNewUpdate = true;
 				}
-
 				if (hasNewUpdate) {
 					localStorage[key] = JSON.stringify(updates);
 				}
