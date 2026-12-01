@@ -11,7 +11,7 @@
 // =====================================================
 
 const CACHE_NAME = "image-cache";
-const META_SUFFIX = "?sw-meta";
+const META_PARAM = "sw-meta";
 
 // 30 days
 const MAX_AGE = 1000 * 60 * 60 * 24 * 30;
@@ -612,7 +612,9 @@ function isFresh(cache, request) {
 // =====================================================
 
 function getMetaKey(url) {
-	return url + META_SUFFIX;
+	const metaUrl = new URL(url);
+	metaUrl.searchParams.set(META_PARAM, "");
+	return metaUrl.href;
 }
 
 // =====================================================
@@ -644,7 +646,7 @@ function cleanupOldCache() {
 						// -------------------------------------------------
 
 						if (
-							request.url.indexOf(META_SUFFIX) !== -1
+							new URL(request.url).searchParams.has(META_PARAM)
 						) {
 							return;
 						}
