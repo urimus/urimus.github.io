@@ -210,12 +210,19 @@ function removeUnusedCacheAndUpdates(source, type, result, isExternallyUpdated, 
 					localStorage[key] = JSON.stringify(updates);
 				}
 			}
-console.log("unusedImages -", unusedImages);
+
 			if (!registration.active || !unusedImages.size) return;
-console.log("Deleting");
+			const urlsToDelete = [...unusedImages].map(url => {
+				if (source !== "nasa" && source !== "artemis") return url;
+				const parsedUrl = new URL(url, location.href);
+				if (!parsedUrl.searchParams.has("w")) {
+					parsedUrl.searchParams.set("w", "450");
+				}
+				return parsedUrl.href;
+			});
 			registration.active.postMessage({
 				type: "DELETE_CACHED_IMAGES",
-				urls: [...unusedImages]
+				urls: urlsToDelete
 			});
 		});
 	}
