@@ -130,9 +130,9 @@ function updateAboutMeImage2(lang, i, loadAttempt = 1) {
 				newEntry.media.comment = "";
 			}
 			if (!imagesCachingStarted) {
-				result = result.slice(1);
+				result.entries = result.entries.slice(1);
 			} else {
-				result = result.slice(0, -1);
+				result.entries = result.entries.slice(0, -1);
 			}
 			removeUnusedCacheAndUpdates("nasa", "image", result, false);
 			if ("serviceWorker" in navigator) {
