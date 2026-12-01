@@ -210,7 +210,6 @@ function removeUnusedCacheAndUpdates(source, type, result, isExternallyUpdated, 
 					localStorage[key] = JSON.stringify(updates);
 				}
 			}
-console.log("unusedImages -", unusedImages);
 			if (!registration.active || !unusedImages.size) return;
 			registration.active.postMessage({
 				type: "DELETE_CACHED_IMAGES",

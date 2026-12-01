@@ -129,11 +129,6 @@ function updateAboutMeImage2(lang, i, loadAttempt = 1) {
 				newEntry.media.url = item.enclosure._attributes.url;
 				newEntry.media.comment = "";
 			}
-			if (!imagesCachingStarted) {
-				result.entries = result.entries.slice(1);
-			} else {
-				result.entries = result.entries.slice(0, -1);
-			}
 			removeUnusedCacheAndUpdates("nasa", "image", result, false);
 			if ("serviceWorker" in navigator) {
 				requestIdleCallback(() => {
