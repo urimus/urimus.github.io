@@ -212,6 +212,7 @@ function removeUnusedCacheAndUpdates(source, type, result, isExternallyUpdated, 
 			}
 console.log("unusedImages -", unusedImages);
 			if (!registration.active || !unusedImages.size) return;
+console.log("Deleting");
 			registration.active.postMessage({
 				type: "DELETE_CACHED_IMAGES",
 				urls: [...unusedImages]
