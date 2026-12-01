@@ -119,15 +119,16 @@ function updateAboutMeImage2(lang, i, loadAttempt = 1) {
 			const items = json.rss.channel.item;
 			for (let i = 0; i < items.length; i++) {
 				const item = items[i];
-				result.entries[i] = {};
-				const newEntry = result.entries[i];
-				newEntry.link = item.link._text;
-				newEntry.summary = item.description._text;
-				newEntry.date_ms = new Date(item.pubDate._text).getTime();
-				newEntry.title = item.title._text
-				newEntry.media = {};
-				newEntry.media.url = item.enclosure._attributes.url;
-				newEntry.media.comment = "";
+				result.entries[i] = {
+					link: item.link._text,
+					summary: item.description._text,
+					date_ms: new Date(item.pubDate._text).getTime(),
+					title: item.title._text,
+					media: {
+						url: item.enclosure._attributes.url,
+						comment: ""
+					}
+				};
 			}
 			removeUnusedCacheAndUpdates("nasa", "image", result, false);
 			if ("serviceWorker" in navigator) {
