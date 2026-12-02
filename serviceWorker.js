@@ -659,7 +659,7 @@ function isFresh(cache, request) {
 
 function getMetaKey(url) {
 	const metaUrl = new URL(url);
-	metaUrl.searchParams.set(META_PARAM, "");
+	metaUrl.searchParams.set(META_PARAM, "1");
 	return metaUrl.href;
 }
 
