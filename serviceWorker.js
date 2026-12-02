@@ -266,8 +266,15 @@ function handleImageRequest(event, request) {
 					// -------------------------------------------------
 					// CACHE HIT
 					// -------------------------------------------------
+					
+					// Opaque responses are not served from Cache Storage.
+					// Treat them as cache misses and fetch them again.
+					if (cached && (isPreload || cached.type !== "opaque")) {
 
-					if (cached) {
+						event.waitUntil(
+							refreshIfNeeded(cache, cacheRequest)
+						);
+
 						// PRELOAD HIT
 						if (isPreload) {
 							return notifyImageCacheResult(
@@ -279,25 +286,11 @@ function handleImageRequest(event, request) {
 							});
 						}
 
-						// Normal image request
-						if (cached.type !== "opaque") {
-							event.waitUntil(
-								refreshIfNeeded(cache, cacheRequest)
-							);
-						}
-
 						return notifyImageCacheResult(
 							event.clientId,
 							cacheRequest.url,
 							true
 						).then(() => {
-							// Opaque responses cannot be safely served
-							// from Cache Storage in this COEP setup.
-							// Fetch the image again instead.
-							if (cached.type === "opaque") {
-								return fetchImageRequest(cacheRequest);
-							}
-
 							return cached;
 						});
 					}
@@ -357,6 +350,28 @@ function fetchAndCache(cache, request) {
 
 	if (IN_FLIGHT.has(key)) {
 		return IN_FLIGHT.get(key)
+			.then(response => {
+				if (
+					response &&
+					response.status !== 503 &&
+					response.type !== "opaque"
+				) {
+					return response;
+				}
+
+				return cache.match(request)
+					.then(fallback => {
+						if (fallback && fallback.type !== "opaque") {
+							return fallback;
+						}
+
+						return response && response.type !== "opaque"
+							? response
+							: new Response("", {
+								status: 503
+							});
+					});
+			})
 			.catch(() => {
 				return cache.match(request)
 					.then(fallback => {
@@ -364,7 +379,9 @@ function fetchAndCache(cache, request) {
 							return fallback;
 						}
 
-						throw new Error("fetch failed");
+						return new Response("", {
+							status: 503
+						});
 					});
 			});
 	}
