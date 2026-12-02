@@ -252,55 +252,68 @@ function handleImageRequest(event, request) {
 		.then(cache => {
 			return cache.match(cacheRequest)
 				.then(cached => {
-					
+
 					// -------------------------------------------------
 					// CACHE HIT
 					// -------------------------------------------------
-					
-					// Opaque responses are treated as cache misses.
-					// They are never considered valid cache hits.
-					if (cached && cached.type !== "opaque") {
+
+					if (cached) {
+
+						// Opaque responses are treated as cache misses.
+						// For preload requests, report unavailable
+						// without performing another fetch.
+
+						if (cached.type === "opaque") {
+							if (isPreload) {
+								return notifyImageCacheResult(
+									event.clientId,
+									cacheRequest.url,
+									false
+								).then(() => {
+									return createPreloadResponse();
+								});
+							}
+
+							return fetchAndCache(cache, cacheRequest, true);
+						}
 
 						event.waitUntil(
 							refreshIfNeeded(cache, cacheRequest)
 						);
 
-						if (!isPreload) {
-							return cached;
+						if (isPreload) {
+							return notifyImageCacheResult(
+								event.clientId,
+								cacheRequest.url,
+								true
+							).then(() => {
+								return createPreloadResponse();
+							});
 						}
-						
-						return notifyImageCacheResult(
-							event.clientId,
-							cacheRequest.url,
-							true
-						).then(() => {
-							return createPreloadResponse();
-						});
+
+						return cached;
 					}
 
 					// -------------------------------------------------
 					// CACHE MISS
 					// -------------------------------------------------
 
-					// If an opaque response was previously cached, skip
-					// the CORS attempt and use no-cors directly.
-					// For preload requests, report whether a valid
-					// non-opaque response is available in cache.
-					return fetchAndCache(cache, cacheRequest, !!(cached && cached.type === "opaque"))
+					return fetchAndCache(cache, cacheRequest, false)
 						.then(response => {
-							if (!isPreload) {
-								return response;
-							}
-							return cache.match(cacheRequest)
-								.then(cached => {
-									return notifyImageCacheResult(
-										event.clientId,
-										cacheRequest.url,
-										!!(cached && cached.type !== "opaque")
-									).then(() => {
-										return createPreloadResponse();
+							if (isPreload) {
+								return cache.match(cacheRequest)
+									.then(cached => {
+										return notifyImageCacheResult(
+											event.clientId,
+											cacheRequest.url,
+											!!(cached && cached.type !== "opaque")
+										).then(() => {
+											return createPreloadResponse();
+										});
 									});
-								});
+							}
+
+							return response;
 						});
 				});
 		});
