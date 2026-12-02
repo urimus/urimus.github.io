@@ -295,7 +295,7 @@ function handleImageRequest(event, request) {
 							// from Cache Storage in this COEP setup.
 							// Fetch the image again instead.
 							if (cached.type === "opaque") {
-								return fetchImageRequest(cacheRequest, true);
+								return fetchImageRequest(cacheRequest);
 							}
 
 							return cached;
@@ -533,12 +533,12 @@ function fetchAndCache(cache, request) {
 // IMAGE FETCH
 // =====================================================
 //
-// Try CORS first for cross-origin no-cors image requests.
-// If the server does not support CORS, fall back to
-// a credentialless no-cors request.
+// Use credentialless requests for cross-origin no-cors images.
+// Preserve the original request behavior for all other images.
+//
 // =====================================================
 
-function fetchImageRequest(request, skipCors = false) {
+function fetchImageRequest(request) {
 	const url = new URL(request.url);
 
 	// Cross-origin no-cors
@@ -547,37 +547,11 @@ function fetchImageRequest(request, skipCors = false) {
 		request.mode === "no-cors" &&
 		url.origin !== self.location.origin
 	) {
-		// Skip CORS if opaque response is already cached
-		if (skipCors) {
-			const fallbackRequest = new Request(request, {
+		return fetch(
+			new Request(request, {
 				credentials: "omit"
-			});
-
-			return fetch(fallbackRequest);
-		}
-
-		// Try CORS first
-		const corsRequest = new Request(request, {
-			mode: "cors",
-			credentials: "omit"
-		});
-
-		return fetch(corsRequest)
-			.catch(() => {
-				console.log(
-					"%c INFO ",
-					"background: #60a5fa; color: #ffffff; font-weight: bold; padding: 3px 7px; border-radius: 10px;",
-					"[SW] Expected CORS restriction. Retrying with no-cors:",
-					request.url
-				);
-
-				// Fallback to credentialless no-cors
-				const fallbackRequest = new Request(request, {
-					credentials: "omit"
-				});
-
-				return fetch(fallbackRequest);
-			});
+			})
+		);
 	}
 
 	return fetch(request);
