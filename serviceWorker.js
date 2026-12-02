@@ -69,14 +69,14 @@ self.addEventListener("message", event => {
 // IMAGE CACHE NOTIFICATION
 // =====================================================
 
-function notifyImageCacheResult(clientId, url, cached) {
+function notifyImageCacheResult(clientId, url, cached, isPreload) {
 	if (!clientId) {
-		console.warn("[SW] Missing clientId:", url);
+		if (!isPreload) console.warn("[SW] Missing clientId:", url);
 		return Promise.resolve();
 	}
 
 	if (!cached) {
-		console.warn("[SW] Image caching failed:", url);
+		if (!isPreload) console.warn("[SW] Image caching failed:", url);
 	}
 
 	return self.clients.get(clientId)
@@ -88,11 +88,11 @@ function notifyImageCacheResult(clientId, url, cached) {
 					cached: cached
 				});
 			} else {
-				console.warn("[SW] Client not found:", clientId, url);
+				if (!isPreload) console.warn("[SW] Client not found:", clientId, url);
 			}
 		})
 		.catch(err => {
-			console.error("[SW] Notification error:", err, url);
+			if (!isPreload) console.error("[SW] Notification error:", err, url);
 		});
 }
 
@@ -269,7 +269,7 @@ function handleImageRequest(event, request) {
 					
 					// Opaque responses are not served from Cache Storage.
 					// Treat them as cache misses and fetch them again.
-					if (cached && (isPreload || cached.type !== "opaque")) {
+					if (cached && cached.type !== "opaque") {
 
 						event.waitUntil(
 							refreshIfNeeded(cache, cacheRequest)
@@ -280,6 +280,7 @@ function handleImageRequest(event, request) {
 							return notifyImageCacheResult(
 								event.clientId,
 								cacheRequest.url,
+								true,
 								true
 							).then(() => {
 								return createPreloadResponse();
@@ -289,7 +290,8 @@ function handleImageRequest(event, request) {
 						return notifyImageCacheResult(
 							event.clientId,
 							cacheRequest.url,
-							true
+							true,
+							false
 						).then(() => {
 							return cached;
 						});
@@ -306,7 +308,8 @@ function handleImageRequest(event, request) {
 									return notifyImageCacheResult(
 										event.clientId,
 										cacheRequest.url,
-										!!cached
+										!!cached,
+										isPreload
 									).then(() => {
 										return isPreload
 											? createPreloadResponse()
@@ -427,27 +430,7 @@ function fetchAndCache(cache, request) {
 			// -------------------------------------------------
 
 			if (response.type === "opaque") {
-				return cache.put(
-					request,
-					response.clone()
-				)
-				.then(() => {
-					return cache.put(
-						new Request(getMetaKey(key)),
-						new Response(Date.now().toString())
-					);
-				})
-				.then(() => {
-					return response;
-				})
-				.catch(err => {
-					console.warn(
-						"[SW] Opaque image cache update failed:",
-						err,
-						request.url
-					);
-					return response;
-				});
+				return response;
 			}
 
 			// -------------------------------------------------
