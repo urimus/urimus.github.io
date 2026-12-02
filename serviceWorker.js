@@ -334,7 +334,7 @@ function cacheImageWithMeta(cache, request, response) {
 		getMetaKey(request.url)
 	);
 
-	function saveMeta(attempt) {
+	const saveMeta = (attempt) => {
 		return cache.put(
 			metaRequest,
 			new Response(Date.now().toString())
@@ -354,7 +354,7 @@ function cacheImageWithMeta(cache, request, response) {
 
 			throw err;
 		});
-	}
+	};
 
 	return cache.put(
 		request,
