@@ -305,6 +305,14 @@ function handleImageRequest(event, request) {
 						.then(response => {
 							return cache.match(cacheRequest)
 								.then(cached => {
+        console.log(
+            "[SW] IMAGE CACHE:",
+            cacheRequest.url,
+            "exists:",
+            !!cached,
+            "type:",
+            cached && cached.type
+        );
 									return notifyImageCacheResult(
 										event.clientId,
 										cacheRequest.url,
