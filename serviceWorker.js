@@ -282,6 +282,10 @@ function handleImageRequest(event, request) {
 					// CACHE MISS
 					// -------------------------------------------------
 
+					// If an opaque response was previously cached, skip
+					// the CORS attempt and use no-cors directly.
+					// For preload requests, report whether a valid
+					// non-opaque response is available in cache.
 					return fetchAndCache(cache, cacheRequest, !!(cached && cached.type === "opaque"))
 						.then(response => {
 							if (!isPreload) {
