@@ -282,7 +282,7 @@ function handleImageRequest(event, request) {
 					// CACHE MISS
 					// -------------------------------------------------
 
-					return fetchAndCache(cache, cacheRequest)
+					return fetchAndCache(cache, cacheRequest, !!(cached && cached.type === "opaque"))
 						.then(response => {
 							if (!isPreload) {
 								return response;
@@ -292,7 +292,7 @@ function handleImageRequest(event, request) {
 									return notifyImageCacheResult(
 										event.clientId,
 										cacheRequest.url,
-										!!cached
+										!!(cached && cached.type !== "opaque")
 									).then(() => {
 										return createPreloadResponse();
 									});
@@ -325,7 +325,7 @@ function refreshIfNeeded(cache, request) {
 // FETCH + CACHE
 // =====================================================
 
-function fetchAndCache(cache, request) {
+function fetchAndCache(cache, request, skipCors = false) {
 	const key = request.url;
 
 	// -------------------------------------------------
@@ -374,7 +374,7 @@ function fetchAndCache(cache, request) {
 	// FETCH
 	// -------------------------------------------------
 
-	const promise = fetchImageRequest(request)
+	const promise = fetchImageRequest(request, skipCors)
 		.then(response => {
 			// -------------------------------------------------
 			// EMPTY RESPONSE
@@ -530,16 +530,17 @@ function fetchAndCache(cache, request) {
 	return promise;
 }
 
+
 // =====================================================
 // IMAGE FETCH
 // =====================================================
 //
-// Use credentialless requests for cross-origin no-cors images.
-// Preserve the original request behavior for all other images.
-//
+// Try CORS first for cross-origin no-cors image requests.
+// If the server does not support CORS, fall back to
+// a credentialless no-cors request.
 // =====================================================
 
-function fetchImageRequest(request) {
+function fetchImageRequest(request, skipCors = false) {
 	const url = new URL(request.url);
 
 	// Cross-origin no-cors
@@ -548,11 +549,37 @@ function fetchImageRequest(request) {
 		request.mode === "no-cors" &&
 		url.origin !== self.location.origin
 	) {
-		return fetch(
-			new Request(request, {
+		// Skip CORS if opaque response is already cached
+		if (skipCors) {
+			const fallbackRequest = new Request(request, {
 				credentials: "omit"
-			})
-		);
+			});
+
+			return fetch(fallbackRequest);
+		}
+
+		// Try CORS first
+		const corsRequest = new Request(request, {
+			mode: "cors",
+			credentials: "omit"
+		});
+
+		return fetch(corsRequest)
+			.catch(() => {
+				console.log(
+					"%c INFO ",
+					"background: #60a5fa; color: #ffffff; font-weight: bold; padding: 3px 7px; border-radius: 10px;",
+					"[SW] Expected CORS restriction. Retrying with no-cors:",
+					request.url
+				);
+
+				// Fallback to credentialless no-cors
+				const fallbackRequest = new Request(request, {
+					credentials: "omit"
+				});
+
+				return fetch(fallbackRequest);
+			});
 	}
 
 	return fetch(request);
