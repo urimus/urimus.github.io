@@ -54,22 +54,35 @@ self.addEventListener("message", event => {
 
 	const urls = event.data.urls || [];
 
-	event.waitUntil(
-		caches.open(CACHE_NAME).then(cache => {
-			return Promise.all(
-				urls.map(url => {
-					const key = new URL(url).href;
-					const pending = IN_FLIGHT.get(key);
+event.waitUntil(
+	caches.open(CACHE_NAME).then(cache => {
+		return Promise.all(
+			urls.map(url => {
+				const key = new URL(url).href;
+				const pending = IN_FLIGHT.get(key);
 
-					return Promise.resolve(pending)
-						.catch(() => {})
-						.then(() => {
-							return deleteImageAndMeta(cache, key);
+				console.log("[DELETE RECEIVED]", key, {
+					inFlight: !!pending
+				});
+
+				return Promise.resolve(pending)
+					.catch(() => {})
+					.then(() => {
+						return deleteImageAndMeta(cache, key);
+					})
+					.then(results => {
+						console.log("[DELETE RESULT]", {
+							url: key,
+							imageDeleted: results[0],
+							metadataDeleted: results[1]
 						});
-				})
-			);
-		})
-	);
+
+						return results;
+					});
+			})
+		);
+	})
+);
 });
 
 // =====================================================
