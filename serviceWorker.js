@@ -69,15 +69,8 @@ self.addEventListener("message", event => {
 // IMAGE CACHE NOTIFICATION
 // =====================================================
 
-function notifyImageCacheResult(clientId, url, cached, isPreload) {
-	if (!clientId) {
-		if (!isPreload) console.warn("[SW] Missing clientId:", url);
-		return Promise.resolve();
-	}
-
-	if (!cached) {
-		if (!isPreload) console.warn("[SW] Image caching failed:", url);
-	}
+function notifyImageCacheResult(clientId, url, cached) {
+	if (!clientId) return Promise.resolve();
 
 	return self.clients.get(clientId)
 		.then(client => {
@@ -87,12 +80,7 @@ function notifyImageCacheResult(clientId, url, cached, isPreload) {
 					url: url,
 					cached: cached
 				});
-			} else {
-				if (!isPreload) console.warn("[SW] Client not found:", clientId, url);
 			}
-		})
-		.catch(err => {
-			if (!isPreload) console.error("[SW] Notification error:", err, url);
 		});
 }
 
@@ -229,26 +217,6 @@ function handleCOIRequest(request) {
 // MAIN IMAGE HANDLER
 // =====================================================
 
-function createPreloadResponse() {
-	return new Response(
-		new Uint8Array([
-			71, 73, 70, 56, 57, 97,
-			1, 0, 1, 0, 128, 0, 0,
-			0, 0, 0, 255, 255, 255,
-			33, 249, 4, 1, 0, 0, 0, 0,
-			44, 0, 0, 0, 0, 1, 0, 1, 0,
-			0, 2, 2, 68, 1, 0, 59
-		]),
-		{
-			status: 200,
-			headers: {
-				"Content-Type": "image/gif",
-				"Cache-Control": "no-store"
-			}
-		}
-	);
-}
-
 function handleImageRequest(event, request) {
 	const originalUrl = new URL(request.url);
 	const isPreload = originalUrl.searchParams.has("preload");
@@ -280,21 +248,13 @@ function handleImageRequest(event, request) {
 							return notifyImageCacheResult(
 								event.clientId,
 								cacheRequest.url,
-								true,
 								true
 							).then(() => {
-								return createPreloadResponse();
+								return cached;
 							});
 						}
 
-						return notifyImageCacheResult(
-							event.clientId,
-							cacheRequest.url,
-							true,
-							false
-						).then(() => {
-							return cached;
-						});
+						return cached;
 					}
 
 					// -------------------------------------------------
@@ -305,24 +265,17 @@ function handleImageRequest(event, request) {
 						.then(response => {
 							return cache.match(cacheRequest)
 								.then(cached => {
-        console.log(
-            "[SW] IMAGE CACHE:",
-            cacheRequest.url,
-            "exists:",
-            !!cached,
-            "type:",
-            cached && cached.type
-        );
-									return notifyImageCacheResult(
-										event.clientId,
-										cacheRequest.url,
-										!!cached,
-										isPreload
-									).then(() => {
-										return isPreload
-											? createPreloadResponse()
-											: response;
-									});
+									if (isPreload) {
+										return notifyImageCacheResult(
+											event.clientId,
+											cacheRequest.url,
+											!!cached
+										).then(() => {
+											return response;
+										});
+									}
+									
+									return response;
 								});
 						});
 				});
