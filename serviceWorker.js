@@ -326,6 +326,45 @@ function refreshIfNeeded(cache, request) {
 }
 
 // =====================================================
+// CACHE IMAGE + METADATA
+// =====================================================
+
+function cacheImageWithMeta(cache, request, response) {
+    let imageStored = false;
+
+    return cache.put(
+        request,
+        response.clone()
+    )
+    .then(() => {
+        imageStored = true;
+
+        return cache.put(
+            new Request(getMetaKey(request.url)),
+            new Response(Date.now().toString())
+        );
+    })
+    .then(() => {
+        return response;
+    })
+    .catch(err => {
+        const rollback = imageStored
+            ? cache.delete(request)
+            : Promise.resolve();
+
+        return rollback.then(() => {
+            console.warn(
+                "[SW] Image + metadata cache failed:",
+                err,
+                request.url
+            );
+
+            return response;
+        });
+    });
+}
+
+// =====================================================
 // FETCH + CACHE
 // =====================================================
 
@@ -415,27 +454,11 @@ function fetchAndCache(cache, request, skipCors = false) {
 			// -------------------------------------------------
 
 			if (response.type === "opaque") {
-				return cache.put(
+				return cacheImageWithMeta(
+					cache,
 					request,
-					response.clone()
-				)
-				.then(() => {
-					return cache.put(
-						new Request(getMetaKey(key)),
-						new Response(Date.now().toString())
-					);
-				})
-				.then(() => {
-					return response;
-				})
-				.catch(err => {
-					console.warn(
-						"[SW] Opaque image cache update failed:",
-						err,
-						request.url
-					);
-					return response;
-				});
+					response
+				);
 			}
 
 			// -------------------------------------------------
@@ -477,31 +500,12 @@ function fetchAndCache(cache, request, skipCors = false) {
 					// CACHE
 					// -------------------------------------------------
 
-					const responseClone = response.clone();
+					return cacheImageWithMeta(
+						cache,
+						request,
+						response
+					);
 
-					return Promise.all([
-						cache.put(
-							request,
-							responseClone
-						),
-						cache.put(
-							new Request(getMetaKey(key)),
-							new Response(
-								Date.now().toString()
-							)
-						)
-					])
-					.then(() => {
-						return response;
-					})
-					.catch(err => {
-						console.log(
-							"[SW] caching failed -",
-							err,
-							request.url
-						);
-						return response;
-					});
 				});
 		})
 		.catch(err => {
@@ -665,7 +669,11 @@ function cleanupOldCache() {
 							)
 							.then(meta => {
 								if (!meta) {
-									return;
+									console.warn(
+										"[SW] Removing image without metadata:",
+										request.url
+									);
+									return cache.delete(request);
 								}
 
 								return meta.text()
