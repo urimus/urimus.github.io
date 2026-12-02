@@ -81,7 +81,8 @@ function notifyImageCacheResult(clientId, url, cached) {
 					cached: cached
 				});
 			}
-		});
+		})
+		.catch(() => {});
 }
 
 // =====================================================
@@ -217,6 +218,26 @@ function handleCOIRequest(request) {
 // MAIN IMAGE HANDLER
 // =====================================================
 
+function createPreloadResponse() {
+	return new Response(
+		new Uint8Array([
+			71, 73, 70, 56, 57, 97,
+			1, 0, 1, 0, 128, 0, 0,
+			0, 0, 0, 255, 255, 255,
+			33, 249, 4, 1, 0, 0, 0, 0,
+			44, 0, 0, 0, 0, 1, 0, 1, 0,
+			0, 2, 2, 68, 1, 0, 59
+		]),
+		{
+			status: 200,
+			headers: {
+				"Content-Type": "image/gif",
+				"Cache-Control": "no-store"
+			}
+		}
+	);
+}
+
 function handleImageRequest(event, request) {
 	const originalUrl = new URL(request.url);
 	const isPreload = originalUrl.searchParams.has("preload");
@@ -231,30 +252,30 @@ function handleImageRequest(event, request) {
 		.then(cache => {
 			return cache.match(cacheRequest)
 				.then(cached => {
+					
 					// -------------------------------------------------
 					// CACHE HIT
 					// -------------------------------------------------
 					
-					// Opaque responses are not served from Cache Storage.
-					// Treat them as cache misses and fetch them again.
+					// Opaque responses are treated as cache misses.
+					// They are never considered valid cache hits.
 					if (cached && cached.type !== "opaque") {
 
 						event.waitUntil(
 							refreshIfNeeded(cache, cacheRequest)
 						);
 
-						// PRELOAD HIT
-						if (isPreload) {
-							return notifyImageCacheResult(
-								event.clientId,
-								cacheRequest.url,
-								true
-							).then(() => {
-								return cached;
-							});
+						if (!isPreload) {
+							return cached;
 						}
-
-						return cached;
+						
+						return notifyImageCacheResult(
+							event.clientId,
+							cacheRequest.url,
+							true
+						).then(() => {
+							return createPreloadResponse();
+						});
 					}
 
 					// -------------------------------------------------
@@ -263,19 +284,18 @@ function handleImageRequest(event, request) {
 
 					return fetchAndCache(cache, cacheRequest)
 						.then(response => {
+							if (!isPreload) {
+								return response;
+							}
 							return cache.match(cacheRequest)
 								.then(cached => {
-									if (isPreload) {
-										return notifyImageCacheResult(
-											event.clientId,
-											cacheRequest.url,
-											!!cached
-										).then(() => {
-											return response;
-										});
-									}
-									
-									return response;
+									return notifyImageCacheResult(
+										event.clientId,
+										cacheRequest.url,
+										!!cached
+									).then(() => {
+										return createPreloadResponse();
+									});
 								});
 						});
 				});
@@ -391,7 +411,27 @@ function fetchAndCache(cache, request) {
 			// -------------------------------------------------
 
 			if (response.type === "opaque") {
-				return response;
+				return cache.put(
+					request,
+					response.clone()
+				)
+				.then(() => {
+					return cache.put(
+						new Request(getMetaKey(key)),
+						new Response(Date.now().toString())
+					);
+				})
+				.then(() => {
+					return response;
+				})
+				.catch(err => {
+					console.warn(
+						"[SW] Opaque image cache update failed:",
+						err,
+						request.url
+					);
+					return response;
+				});
 			}
 
 			// -------------------------------------------------
