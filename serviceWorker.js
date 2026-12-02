@@ -1,5 +1,4 @@
-﻿
-"use strict";
+﻿"use strict";
 
 // =====================================================
 // FAST IMAGE CACHE + COI SERVICE WORKER
@@ -18,6 +17,43 @@ const MAX_AGE = 1000 * 60 * 60 * 24 * 30;
 
 // in-flight dedupe
 const IN_FLIGHT = new Map();
+
+// Serialize cache operations for each image URL.
+const KEY_LOCKS = new Map();
+
+function withKeyLock(url, task) {
+	const key = new URL(url).href;
+	const previous = KEY_LOCKS.get(key) || Promise.resolve();
+	const operation = previous.catch(() => {}).then(task);
+	let tracked;
+
+	tracked = operation.then(
+		result => {
+			if (KEY_LOCKS.get(key) === tracked) {
+				KEY_LOCKS.delete(key);
+			}
+			return result;
+		},
+		error => {
+			if (KEY_LOCKS.get(key) === tracked) {
+				KEY_LOCKS.delete(key);
+			}
+			throw error;
+		}
+	);
+
+	KEY_LOCKS.set(key, tracked);
+	return tracked;
+}
+
+function deleteImageAndMeta(cache, url) {
+	return withKeyLock(url, () => {
+		return Promise.all([
+			cache.delete(url),
+			cache.delete(getMetaKey(url))
+		]);
+	});
+}
 
 // =====================================================
 // COI
@@ -55,10 +91,13 @@ self.addEventListener("message", event => {
 		caches.open(CACHE_NAME).then(cache => {
 			return Promise.all(
 				urls.map(url => {
-					return Promise.all([
-						cache.delete(url),
-						cache.delete(getMetaKey(url))
-					]);
+					const key = new URL(url).href;
+					const pending = IN_FLIGHT.get(key);
+
+					// Let an already-running fetch finish before deleting.
+					return Promise.resolve(pending)
+						.catch(() => {})
+						.then(() => deleteImageAndMeta(cache, key));
 				})
 			);
 		})
@@ -343,60 +382,60 @@ function refreshIfNeeded(cache, request) {
 // =====================================================
 
 function cacheImageWithMeta(cache, request, response) {
-	const metaRequest = new Request(
-		getMetaKey(request.url)
-	);
+	return withKeyLock(request.url, () => {
+		const metaRequest = new Request(
+			getMetaKey(request.url)
+		);
 
-	const saveMeta = (attempt) => {
+		const saveMeta = (attempt) => {
+			return cache.put(
+				metaRequest,
+				new Response(Date.now().toString())
+			)
+			.catch(err => {
+				console.warn(
+					`[SW] Metadata save failed (${attempt}/3):`,
+					request.url,
+					err
+				);
+
+				if (attempt < 3) {
+					return new Promise(resolve => {
+						setTimeout(resolve, 300 * attempt);
+					}).then(() => saveMeta(attempt + 1));
+				}
+
+				throw err;
+			});
+		};
+
 		return cache.put(
-			metaRequest,
-			new Response(Date.now().toString())
+			request,
+			response.clone()
 		)
+		.then(() => saveMeta(1))
+		.then(() => response)
 		.catch(err => {
-			console.warn(
-				`[SW] Metadata save failed (${attempt}/3):`,
+			console.error(
+				"[SW] Image + metadata cache failed:",
 				request.url,
 				err
 			);
 
-			if (attempt < 3) {
-				return new Promise(resolve => {
-					setTimeout(resolve, 300 * attempt);
-				}).then(() => saveMeta(attempt + 1));
-			}
-
-			throw err;
-		});
-	};
-
-	return cache.put(
-		request,
-		response.clone()
-	)
-	.then(() => {
-		return saveMeta(1);
-	})
-	.then(() => {
-		return response;
-	})
-	.catch(err => {
-		console.error(
-			"[SW] Image + metadata cache failed:",
-			request.url,
-			err
-		);
-
-		return cache.delete(request)
-			.then(() => response)
+			// Roll back both entries to avoid an inconsistent pair.
+			return Promise.all([
+				cache.delete(request),
+				cache.delete(metaRequest)
+			])
 			.catch(deleteError => {
 				console.error(
-					"[SW] Image rollback failed:",
+					"[SW] Image + metadata rollback failed:",
 					request.url,
 					deleteError
 				);
-
-				return response;
-			});
+			})
+			.then(() => response);
+		});
 	});
 }
 
@@ -709,7 +748,7 @@ function cleanupOldCache() {
 										"[SW] Removing image without metadata:",
 										request.url
 									);
-									return cache.delete(request);
+									return deleteImageAndMeta(cache, request.url);
 								}
 
 								return meta.text()
@@ -717,12 +756,7 @@ function cleanupOldCache() {
 										if (
 											Date.now() - Number(time) > MAX_AGE
 										) {
-											return cache.delete(request)
-												.then(() => {
-													return cache.delete(
-														new Request(metaKey)
-													);
-												});
+											return deleteImageAndMeta(cache, request.url);
 										}
 									});
 							});
