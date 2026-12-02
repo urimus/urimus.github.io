@@ -6760,10 +6760,8 @@ function  loadMenuContentsLink(ele, lang) {
 
 	let type = "";
 	if (window.location.pathname.startsWith("/site_map")) type = getParameterByName("type") || "";
-	let addImage=0;
-	if (type=="movies" || type=="music" || type=="series" || type=="games" || type=="junk") addImage=1;
 
-	if (addImage) {
+	if (["movies", "music", "series", "games", "junk"].includes(type)) {
 		let anchors=ele.href.split("#");
 		if (anchors.length>1) {
 			wholeMenu["Image"] = {};
