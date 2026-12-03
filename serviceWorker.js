@@ -341,6 +341,50 @@ function createPreloadResponse() {
 	);
 }
 
+// =====================================================
+// COMPLETE PRELOAD RESPONSE
+// =====================================================
+
+function completePreloadResponse(cacheRequest, clientId, operation) {
+	return Promise.resolve(operation)
+		.then(() => {
+			return caches.open(CACHE_NAME);
+		})
+		.then(cache => {
+			return cache.match(cacheRequest);
+		})
+		.then(cached => {
+			if (!cached) return false;
+
+			return cached.type === "opaque"
+				? "opaque"
+				: "cached";
+		})
+		.catch(error => {
+			console.error(
+				"[SW] Preload operation failed:",
+				cacheRequest.url,
+				error
+			);
+
+			return false;
+		})
+		.then(status => {
+			return notifyImageCacheResult(
+				clientId,
+				cacheRequest.url,
+				status
+			);
+		})
+		.then(() => {
+			return createPreloadResponse();
+		});
+}
+
+// =====================================================
+// HANDLE IMAGE REQUEST
+// =====================================================
+
 function handleImageRequest(event, request) {
 	const originalUrl = new URL(request.url);
 	const isPreload = originalUrl.searchParams.has("preload");
@@ -363,33 +407,32 @@ function handleImageRequest(event, request) {
 			});
 	}
 
-	return caches.open(CACHE_NAME)
+	// -------------------------------------------------
+	// MAIN OPERATION
+	// -------------------------------------------------
+
+	const operation = caches.open(CACHE_NAME)
 		.then(cache => {
 			return cache.match(cacheRequest)
 				.then(cached => {
 
-					// -------------------------------------------------
+					// -----------------------------------------
 					// CACHE HIT
-					// -------------------------------------------------
+					// -----------------------------------------
 
 					if (cached) {
 
-						// Opaque responses are treated as cache misses.
-						// For preload requests, report opaque
-						// without performing another fetch.
-
+						// Opaque responses are treated as misses.
 						if (cached.type === "opaque") {
 							if (isPreload) {
-								return notifyImageCacheResult(
-									event.clientId,
-									cacheRequest.url,
-									"opaque"
-								).then(() => {
-									return createPreloadResponse();
-								});
+								return createPreloadResponse();
 							}
 
-							return fetchAndCache(cache, cacheRequest, true);
+							return fetchAndCache(
+								cache,
+								cacheRequest,
+								true
+							);
 						}
 
 						event.waitUntil(
@@ -397,49 +440,48 @@ function handleImageRequest(event, request) {
 						);
 
 						if (isPreload) {
-							return notifyImageCacheResult(
-								event.clientId,
-								cacheRequest.url,
-								"cached"
-							).then(() => {
-								return createPreloadResponse();
-							});
+							return createPreloadResponse();
 						}
 
 						return cached;
 					}
 
-					// -------------------------------------------------
+					// -----------------------------------------
 					// CACHE MISS
-					// -------------------------------------------------
+					// -----------------------------------------
 
-					return fetchAndCache(cache, cacheRequest, false)
-						.then(response => {
-							if (isPreload) {
-								return cache.match(cacheRequest)
-									.then(cached => {
-										let status = false;
+					return fetchAndCache(
+						cache,
+						cacheRequest,
+						false
+					)
+					.then(response => {
+						if (isPreload) {
+							return createPreloadResponse();
+						}
 
-										if (cached) {
-											status = cached.type === "opaque"
-												? "opaque"
-												: "cached";
-										}
-
-										return notifyImageCacheResult(
-											event.clientId,
-											cacheRequest.url,
-											status
-										).then(() => {
-											return createPreloadResponse();
-										});
-									});
-							}
-
-							return response;
-						});
+						return response;
+					});
 				});
 		});
+
+	// -------------------------------------------------
+	// NORMAL IMAGE REQUEST
+	// -------------------------------------------------
+
+	if (!isPreload) {
+		return operation;
+	}
+
+	// -------------------------------------------------
+	// PRELOAD RESULT
+	// -------------------------------------------------
+
+	return completePreloadResponse(
+		cacheRequest,
+		event.clientId,
+		operation
+	);
 }
 
 // =====================================================

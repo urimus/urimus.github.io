@@ -65,7 +65,6 @@ if ("serviceWorker" in navigator) {
 		const pending = imageCacheResults.get(url);
 		if (!pending) return;
 
-		clearTimeout(pending.timeout);
 		imageCacheResults.delete(url);
 		pending.resolve(status);
 	});
@@ -163,39 +162,8 @@ function waitImageCacheResult(url) {
 
 	const pending = {
 		promise: promise,
-		resolve: resolvePromise,
-		timeout: null
+		resolve: resolvePromise
 	};
-
-	pending.timeout = setTimeout(() => {
-		caches.open("image-cache")
-			.then(cache => {
-				return cache.match(url);
-			})
-			.then(response => {
-				if (imageCacheResults.get(url) !== pending) return;
-
-				imageCacheResults.delete(url);
-
-				let status = false;
-
-				if (response) {
-					status = response.type === "opaque" ? "opaque" : "cached";
-					imageCacheStatus.set(url, status);
-				} else {
-					console.warn("[Image Cache] Timeout:", url);
-				}
-
-				pending.resolve(status);
-			})
-			.catch(() => {
-				if (imageCacheResults.get(url) !== pending) return;
-
-				imageCacheResults.delete(url);
-				console.warn("[Image Cache] Timeout:", url);
-				pending.resolve(false);
-			});
-	}, 10000);
 
 	imageCacheResults.set(url, pending);
 
@@ -207,10 +175,11 @@ function waitImageCacheResult(url) {
 			if (!response) return;
 			if (imageCacheResults.get(url) !== pending) return;
 
-			clearTimeout(pending.timeout);
 			imageCacheResults.delete(url);
 
-			const status = response.type === "opaque" ? "opaque" : "cached";
+			const status = response.type === "opaque"
+				? "opaque"
+				: "cached";
 
 			imageCacheStatus.set(url, status);
 			pending.resolve(status);
@@ -242,7 +211,7 @@ function logIfCachingComplete(state, total) {
 function cancelImageCacheResult(url) {
 	const pending = imageCacheResults.get(url);
 	if (!pending) return;
-	clearTimeout(pending.timeout);
+
 	imageCacheResults.delete(url);
 	pending.resolve(false);
 }
