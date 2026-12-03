@@ -263,14 +263,42 @@ function withKeyLock(url, task) {
 
 function deleteImageAndMeta(cache, url) {
 	return withKeyLock(url, () => {
-		const metaRequest = new Request(
-			getMetaKey(url)
-		);
+		const key = new URL(url).href;
+		const metaKey = getMetaKey(key);
 
-		return Promise.all([
-			cache.delete(url),
-			cache.delete(metaRequest)
-		]);
+		return cache.keys().then(requests => {
+			const imageRequest = requests.find(
+				request => request.url === key
+			);
+
+			const metaRequest = requests.find(
+				request => request.url === metaKey
+			);
+
+			return Promise.all([
+				imageRequest
+					? cache.delete(imageRequest)
+					: Promise.resolve(false),
+
+				metaRequest
+					? cache.delete(metaRequest)
+					: Promise.resolve(false)
+			]).then(([imageDeleted, metaDeleted]) => {
+				console.log("[SW] Delete result:", {
+					url: key,
+					metaKey: metaKey,
+					imageFound: !!imageRequest,
+					metaFound: !!metaRequest,
+					imageDeleted: imageDeleted,
+					metaDeleted: metaDeleted
+				});
+
+				return {
+					imageDeleted,
+					metaDeleted
+				};
+			});
+		});
 	});
 }
 
