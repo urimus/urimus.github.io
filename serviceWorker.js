@@ -693,7 +693,7 @@ function fetchImageRequest(request, skipCors = false) {
 				console.log(
 					"%c INFO ",
 					"background: #60a5fa; color: #ffffff; font-weight: bold; padding: 3px 7px; border-radius: 10px;",
-					"[SW] Expected CORS restriction. Retrying with no-cors:",
+					"[SW] Expected CORS image request failure. Retrying with opaque no-cors:",
 					request.url
 				);
 
