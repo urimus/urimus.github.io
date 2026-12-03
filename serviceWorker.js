@@ -41,9 +41,18 @@ self.addEventListener("install", () => {
 
 self.addEventListener("activate", event => {
 	event.waitUntil(
-		self.clients.claim()
+		resetCache()
+			.then(() => self.clients.claim())
 	);
 });
+
+// =====================================================
+// RESET CACHE
+// =====================================================
+
+function resetCache() {
+	return caches.delete(CACHE_NAME);
+}
 
 // =====================================================
 // MESSAGE
