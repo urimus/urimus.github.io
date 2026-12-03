@@ -54,35 +54,22 @@ self.addEventListener("message", event => {
 
 	const urls = event.data.urls || [];
 
-event.waitUntil(
-	caches.open(CACHE_NAME).then(cache => {
-		return Promise.all(
-			urls.map(url => {
-				const key = new URL(url).href;
-				const pending = IN_FLIGHT.get(key);
+	event.waitUntil(
+		caches.open(CACHE_NAME).then(cache => {
+			return Promise.all(
+				urls.map(url => {
+					const key = new URL(url).href;
+					const pending = IN_FLIGHT.get(key);
 
-				console.log("[DELETE RECEIVED]", key, {
-					inFlight: !!pending
-				});
-
-				return Promise.resolve(pending)
-					.catch(() => {})
-					.then(() => {
-						return deleteImageAndMeta(cache, key);
-					})
-					.then(results => {
-						console.log("[DELETE RESULT]", {
-							url: key,
-							imageDeleted: results[0],
-							metadataDeleted: results[1]
+					return Promise.resolve(pending)
+						.catch(() => {})
+						.then(() => {
+							return deleteImageAndMeta(cache, key);
 						});
-
-						return results;
-					});
-			})
-		);
-	})
-);
+				})
+			);
+		})
+	);
 });
 
 // =====================================================
@@ -404,8 +391,9 @@ function refreshIfNeeded(cache, request) {
 			}
 		})
 		.catch(err => {
-			console.log(
-				"[SW] refresh failed -",
+			console.warn(
+				"[SW] Image refresh failed:",
+				request.url,
 				err
 			);
 		});
@@ -417,16 +405,21 @@ function refreshIfNeeded(cache, request) {
 
 function cacheImageWithMeta(cache, request, response) {
 	return withKeyLock(request.url, () => {
-		const metaRequest = new Request(getMetaKey(request.url));
-
-		console.log("[CACHE START]", request.url);
+		const metaRequest = new Request(
+			getMetaKey(request.url)
+		);
 
 		const saveMeta = (attempt) => {
-			console.log("[META SAVE]", attempt, request.url);
-
-			return cache.put(metaRequest, new Response(Date.now().toString()))
+			return cache.put(
+				metaRequest,
+				new Response(Date.now().toString())
+			)
 			.catch(err => {
-				console.error("[META ERROR]", request.url, err);
+				console.warn(
+					`[SW] Metadata save failed (${attempt}/3):`,
+					request.url,
+					err
+				);
 
 				if (attempt < 3) {
 					return new Promise(resolve => {
@@ -438,27 +431,36 @@ function cacheImageWithMeta(cache, request, response) {
 			});
 		};
 
-		return cache.put(request, response.clone())
-			.then(() => {
-				console.log("[IMAGE SAVED]", request.url);
-				return saveMeta(1);
-			})
-			.then(() => {
-				console.log("[CACHE COMPLETE]", request.url);
-				return response;
-			})
-			.catch(err => {
-				console.error("[CACHE FAILED]", request.url, err);
+		return cache.put(
+			request,
+			response.clone()
+		)
+		.then(() => {
+			return saveMeta(1);
+		})
+		.then(() => {
+			return response;
+		})
+		.catch(err => {
+			console.error(
+				"[SW] Image + metadata cache failed:",
+				request.url,
+				err
+			);
 
-				return Promise.all([
-					cache.delete(request),
-					cache.delete(metaRequest)
-				])
-				.catch(deleteError => {
-					console.error("[ROLLBACK FAILED]", request.url, deleteError);
-				})
-				.then(() => response);
-			});
+			return Promise.all([
+				cache.delete(request),
+				cache.delete(metaRequest)
+			])
+			.catch(deleteError => {
+				console.error(
+					"[SW] Image + metadata rollback failed:",
+					request.url,
+					deleteError
+				);
+			})
+			.then(() => response);
+		});
 	});
 }
 
@@ -522,8 +524,8 @@ function fetchAndCache(cache, request, skipCors = false) {
 			// -------------------------------------------------
 
 			if (!response) {
-				console.log(
-					"[SW] caching failed - empty response:",
+				console.warn(
+					"[SW] Empty image response:",
 					request.url
 				);
 				return response;
@@ -539,8 +541,8 @@ function fetchAndCache(cache, request, skipCors = false) {
 				response.status !== 200 &&
 				response.type !== "opaque"
 			) {
-				console.log(
-					"[SW] caching failed - bad status:",
+				console.warn(
+					"[SW] Image response has invalid status:",
 					response.status,
 					request.url
 				);
@@ -569,8 +571,8 @@ function fetchAndCache(cache, request, skipCors = false) {
 			if (
 				contentType.indexOf("image/") !== 0
 			) {
-				console.log(
-					"[SW] caching failed - invalid content-type:",
+				console.warn(
+					"[SW] Invalid image content-type:",
 					contentType,
 					request.url
 				);
@@ -587,8 +589,8 @@ function fetchAndCache(cache, request, skipCors = false) {
 						!blob ||
 						blob.size === 0
 					) {
-						console.log(
-							"[SW] caching failed - empty image:",
+						console.warn(
+							"[SW] Empty image data:",
 							request.url
 						);
 						return response;
@@ -606,10 +608,10 @@ function fetchAndCache(cache, request, skipCors = false) {
 				});
 		})
 		.catch(err => {
-			console.log(
-				"[SW] fetch failed -",
-				err,
-				request.url
+			console.error(
+				"[SW] Image fetch failed:",
+				request.url,
+				err
 			);
 
 			return cache.match(request)
@@ -781,11 +783,6 @@ function cleanupOldCache() {
 										if (
 											Date.now() - Number(time) > MAX_AGE
 										) {
-											console.log(
-												"[SW] Removing expired image:",
-												request.url
-											);
-
 											return deleteImageAndMeta(
 												cache,
 												request.url
