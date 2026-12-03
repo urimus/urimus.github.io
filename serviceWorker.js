@@ -38,8 +38,8 @@ self.addEventListener("install", () => {
 
 self.addEventListener("activate", event => {
 	event.waitUntil(
-		self.clients.claim()
-			.then(() => cleanupOldCache())
+		cleanupOldCache()
+			.then(() => self.clients.claim())
 	);
 });
 
@@ -283,21 +283,7 @@ function deleteImageAndMeta(cache, url) {
 				metaRequest
 					? cache.delete(metaRequest)
 					: Promise.resolve(false)
-			]).then(([imageDeleted, metaDeleted]) => {
-				console.log("[SW] Delete result:", {
-					url: key,
-					metaKey: metaKey,
-					imageFound: !!imageRequest,
-					metaFound: !!metaRequest,
-					imageDeleted: imageDeleted,
-					metaDeleted: metaDeleted
-				});
-
-				return {
-					imageDeleted,
-					metaDeleted
-				};
-			});
+			]);
 		});
 	});
 }
@@ -736,8 +722,12 @@ function isFresh(cache, request) {
 
 		return meta.text()
 			.then(time => {
+				const timestamp = Number(time);
+
 				return (
-					Date.now() - Number(time) < MAX_AGE
+					Number.isFinite(timestamp) &&
+					timestamp > 0 &&
+					Date.now() - timestamp < MAX_AGE
 				);
 			});
 	});
@@ -808,9 +798,18 @@ function cleanupOldCache() {
 
 								return meta.text()
 									.then(time => {
+										const timestamp = Number(time);
+
 										if (
-											Date.now() - Number(time) > MAX_AGE
+											!Number.isFinite(timestamp) ||
+											timestamp <= 0 ||
+											Date.now() - timestamp > MAX_AGE
 										) {
+											console.warn(
+												"[SW] Removing expired or invalid image:",
+												request.url
+											);
+
 											return deleteImageAndMeta(
 												cache,
 												request.url
