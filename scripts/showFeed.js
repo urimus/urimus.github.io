@@ -1732,6 +1732,22 @@ function getFirstFrame(videoUrl, i, callback) {
 	video.src = videoUrl;
 }
 
+function preloadImagesAddit(result) {
+	const images = new Set();
+
+	result.entries.forEach(entry => {
+		if (entry.additMedia) {
+			entry.additMedia.forEach(item => {
+				if (item.url) {
+					images.add(item.url);
+				}
+			});
+		}
+	});
+
+	preloadImages([...images], "additional media");
+}
+
 function optimizeUpdateResult(type, source, lang, resultOrig) {
 	const result = {};
 	let i = -1;
@@ -1751,7 +1767,6 @@ function optimizeUpdateResult(type, source, lang, resultOrig) {
 
 	result.entries = [];
 	let items;
-	const additMediaUrls = new Set();
 	const isExternallyUpdated = ["artemis", "yonhap"].includes(source) ||
 		(source == "nasa" && type != "image");
 
@@ -1929,9 +1944,6 @@ function optimizeUpdateResult(type, source, lang, resultOrig) {
 						url: item._attributes.url,
 						comment: ""
 					}));
-					additMediaContent.forEach(item => {
-						additMediaUrls.add(item._attributes.url);
-					});
 				}
 			} else {
 				newEntry.media.url = "images/icons/error/no_image.png";
@@ -2058,7 +2070,7 @@ function optimizeUpdateResult(type, source, lang, resultOrig) {
 	if ("serviceWorker" in navigator) {
 		requestIdleCallback(() => {
 			navigator.serviceWorker.ready.then(() => {
-				preloadImages([...additMediaUrls], "additional media");
+				preloadImagesAddit(result);
 			});
 		});
 	}
