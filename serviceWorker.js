@@ -22,6 +22,9 @@ const IN_FLIGHT = new Map();
 // Per-URL operation locks
 const KEY_LOCKS = new Map();
 
+// URLs currently being deleted
+const DELETE_INTENT = new Map();
+
 // =====================================================
 // COI
 // =====================================================
@@ -58,14 +61,10 @@ self.addEventListener("message", event => {
 		caches.open(CACHE_NAME).then(cache => {
 			return Promise.all(
 				urls.map(url => {
-					const key = new URL(url).href;
-					const pending = IN_FLIGHT.get(key);
-
-					return Promise.resolve(pending)
-						.catch(() => {})
-						.then(() => {
-							return deleteImageAndMeta(cache, key);
-						});
+					return deleteImageSafely(
+						cache,
+						new URL(url).href
+					);
 				})
 			);
 		})
@@ -238,6 +237,40 @@ function withKeyLock(url, task) {
 }
 
 // =====================================================
+// SAFE DELETE
+// =====================================================
+
+function deleteImageSafely(cache, url) {
+	const key = new URL(url).href;
+
+	// Already deleting this URL
+	if (DELETE_INTENT.has(key)) {
+		return DELETE_INTENT.get(key);
+	}
+
+	// Capture current in-flight request
+	const pending = IN_FLIGHT.get(key);
+
+	let deletion;
+
+	deletion = Promise.resolve(pending)
+		.catch(() => {})
+		.then(() => {
+			return deleteImageAndMeta(cache, key);
+		})
+		.finally(() => {
+			if (DELETE_INTENT.get(key) === deletion) {
+				DELETE_INTENT.delete(key);
+			}
+		});
+
+	// Set intent synchronously
+	DELETE_INTENT.set(key, deletion);
+
+	return deletion;
+}
+
+// =====================================================
 // DELETE IMAGE + METADATA
 // =====================================================
 
@@ -317,6 +350,18 @@ function handleImageRequest(event, request) {
 	const cacheRequest = isPreload
 		? new Request(originalUrl.href, request)
 		: request;
+
+	// -------------------------------------------------
+	// WAIT FOR ACTIVE DELETE
+	// -------------------------------------------------
+
+	if (DELETE_INTENT.has(cacheRequest.url)) {
+		return DELETE_INTENT.get(cacheRequest.url)
+			.catch(() => {})
+			.then(() => {
+				return handleImageRequest(event, request);
+			});
+	}
 
 	return caches.open(CACHE_NAME)
 		.then(cache => {
@@ -423,6 +468,12 @@ function refreshIfNeeded(cache, request) {
 
 function cacheImageWithMeta(cache, request, response) {
 	return withKeyLock(request.url, () => {
+
+		// Do not cache images marked for deletion
+		if (DELETE_INTENT.has(request.url)) {
+			return response;
+		}
+
 		const metaRequest = new Request(
 			getMetaKey(request.url)
 		);
@@ -488,6 +539,22 @@ function cacheImageWithMeta(cache, request, response) {
 
 function fetchAndCache(cache, request, skipCors = false) {
 	const key = request.url;
+
+	// -------------------------------------------------
+	// WAIT FOR ACTIVE DELETE
+	// -------------------------------------------------
+
+	if (DELETE_INTENT.has(key)) {
+		return DELETE_INTENT.get(key)
+			.catch(() => {})
+			.then(() => {
+				return fetchAndCache(
+					cache,
+					request,
+					skipCors
+				);
+			});
+	}
 
 	// -------------------------------------------------
 	// DEDUPE SAME REQUESTS
