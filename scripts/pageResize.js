@@ -56,9 +56,10 @@ if ("serviceWorker" in navigator) {
 		if (!event.data || event.data.type !== "IMAGE_CACHE_RESULT") return;
 
 		const url = event.data.url;
+		const status = event.data.status;
 
-		if (event.data.cached) {
-			imageCacheStatus.set(url, true);
+		if (status === "cached" || status === "opaque") {
+			imageCacheStatus.set(url, status);
 		}
 
 		const pending = imageCacheResults.get(url);
@@ -66,7 +67,7 @@ if ("serviceWorker" in navigator) {
 
 		clearTimeout(pending.timeout);
 		imageCacheResults.delete(url);
-		pending.resolve(event.data.cached);
+		pending.resolve(status);
 	});
 
 }
@@ -142,8 +143,10 @@ window.addEventListener("popstate", () => {
 
 // --- preload ---
 function waitImageCacheResult(url) {
-	if (imageCacheStatus.get(url) === true) {
-		return Promise.resolve(true);
+	const cachedStatus = imageCacheStatus.get(url);
+
+	if (cachedStatus === "cached" || cachedStatus === "opaque") {
+		return Promise.resolve(cachedStatus);
 	}
 
 	const existing = imageCacheResults.get(url);
@@ -174,13 +177,16 @@ function waitImageCacheResult(url) {
 
 				imageCacheResults.delete(url);
 
+				let status = false;
+
 				if (response) {
-					imageCacheStatus.set(url, true);
+					status = response.type === "opaque" ? "opaque" : "cached";
+					imageCacheStatus.set(url, status);
 				} else {
 					console.warn("[Image Cache] Timeout:", url);
 				}
 
-				pending.resolve(!!response);
+				pending.resolve(status);
 			})
 			.catch(() => {
 				if (imageCacheResults.get(url) !== pending) return;
@@ -203,8 +209,11 @@ function waitImageCacheResult(url) {
 
 			clearTimeout(pending.timeout);
 			imageCacheResults.delete(url);
-			imageCacheStatus.set(url, true);
-			pending.resolve(true);
+
+			const status = response.type === "opaque" ? "opaque" : "cached";
+
+			imageCacheStatus.set(url, status);
+			pending.resolve(status);
 		})
 		.catch(() => {});
 
@@ -218,11 +227,13 @@ function round(num, digits = 4) {
 }
 
 function logIfCachingComplete(state, total) {
-	if (state.completed || state.cached + state.failed < total) return;
+	if (state.completed || state.cached + state.opaque + state.failed < total) return;
 	state.completed = true;
+
 	console.groupCollapsed(`[SW] ${state.source} caching completed`);
 	console.log("Total:", total);
 	console.log("Cached:", state.cached);
+	console.log("Opaque:", state.opaque);
 	console.log("Failed:", state.failed);
 	console.log("Duration:", round((performance.now() - state.startTime) / 1000, 2), "s");
 	console.groupEnd();
@@ -245,12 +256,15 @@ function loadNextCacheImage(state, images) {
 	const cacheResult = waitImageCacheResult(cacheUrl);
 	const img = new Image();
 	img.onload = function () {
-		cacheResult.then(function (cached) {
-			if (cached) {
+		cacheResult.then(function (status) {
+			if (status === "cached") {
 				state.cached++;
+			} else if (status === "opaque") {
+				state.opaque++;
 			} else {
 				state.failed++;
 			}
+
 			logIfCachingComplete(state, images.length);
 			loadNextCacheImage(state, images);
 		});
@@ -272,6 +286,7 @@ function preloadImages(images, source) {
 	const state = {
 		index: -1,
 		cached: 0,
+		opaque: 0,
 		failed: 0,
 		completed: false,
 		startTime: performance.now(),

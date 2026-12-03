@@ -73,26 +73,6 @@ self.addEventListener("message", event => {
 });
 
 // =====================================================
-// IMAGE CACHE NOTIFICATION
-// =====================================================
-
-function notifyImageCacheResult(clientId, url, cached) {
-	if (!clientId) return Promise.resolve();
-
-	return self.clients.get(clientId)
-		.then(client => {
-			if (client) {
-				client.postMessage({
-					type: "IMAGE_CACHE_RESULT",
-					url: url,
-					cached: cached
-				});
-			}
-		})
-		.catch(() => {});
-}
-
-// =====================================================
 // FETCH
 // =====================================================
 
@@ -292,6 +272,22 @@ function deleteImageAndMeta(cache, url) {
 // MAIN IMAGE HANDLER
 // =====================================================
 
+function notifyImageCacheResult(clientId, url, status) {
+	if (!clientId) return Promise.resolve();
+
+	return self.clients.get(clientId)
+		.then(client => {
+			if (client) {
+				client.postMessage({
+					type: "IMAGE_CACHE_RESULT",
+					url: url,
+					status: status
+				});
+			}
+		})
+		.catch(() => {});
+}
+
 function createPreloadResponse() {
 	return new Response(
 		new Uint8Array([
@@ -334,7 +330,7 @@ function handleImageRequest(event, request) {
 					if (cached) {
 
 						// Opaque responses are treated as cache misses.
-						// For preload requests, report unavailable
+						// For preload requests, report opaque
 						// without performing another fetch.
 
 						if (cached.type === "opaque") {
@@ -342,7 +338,7 @@ function handleImageRequest(event, request) {
 								return notifyImageCacheResult(
 									event.clientId,
 									cacheRequest.url,
-									false
+									"opaque"
 								).then(() => {
 									return createPreloadResponse();
 								});
@@ -359,7 +355,7 @@ function handleImageRequest(event, request) {
 							return notifyImageCacheResult(
 								event.clientId,
 								cacheRequest.url,
-								true
+								"cached"
 							).then(() => {
 								return createPreloadResponse();
 							});
@@ -377,10 +373,18 @@ function handleImageRequest(event, request) {
 							if (isPreload) {
 								return cache.match(cacheRequest)
 									.then(cached => {
+										let status = false;
+
+										if (cached) {
+											status = cached.type === "opaque"
+												? "opaque"
+												: "cached";
+										}
+
 										return notifyImageCacheResult(
 											event.clientId,
 											cacheRequest.url,
-											!!(cached && cached.type !== "opaque")
+											status
 										).then(() => {
 											return createPreloadResponse();
 										});
