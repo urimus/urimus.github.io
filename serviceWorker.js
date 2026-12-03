@@ -41,8 +41,7 @@ self.addEventListener("install", () => {
 
 self.addEventListener("activate", event => {
 	event.waitUntil(
-		cleanupOldCache()
-			.then(() => self.clients.claim())
+		self.clients.claim()
 	);
 });
 
@@ -854,86 +853,4 @@ function getMetaKey(url) {
 	const metaUrl = new URL(url);
 	metaUrl.searchParams.set(META_PARAM, "1");
 	return metaUrl.href;
-}
-
-// =====================================================
-// CLEANUP
-// =====================================================
-
-function cleanupOldCache() {
-	return caches.keys()
-		.then(keys => {
-			return Promise.all(
-				keys.map(name => {
-					if (name !== CACHE_NAME) {
-						return caches.delete(name);
-					}
-				})
-			);
-		})
-		.then(() => {
-			return caches.open(CACHE_NAME);
-		})
-		.then(cache => {
-			return cache.keys()
-				.then(requests => {
-					let chain = Promise.resolve();
-
-					requests.forEach(request => {
-						// -------------------------------------------------
-						// skip meta entries
-						// -------------------------------------------------
-
-						if (
-							new URL(request.url).searchParams.has(META_PARAM)
-						) {
-							return;
-						}
-
-						chain = chain.then(() => {
-							const metaKey = getMetaKey(request.url);
-
-							return cache.match(
-								new Request(metaKey)
-							)
-							.then(meta => {
-								if (!meta) {
-									console.warn(
-										"[SW] Removing image without metadata:",
-										request.url
-									);
-
-									return deleteImageAndMeta(
-										cache,
-										request.url
-									);
-								}
-
-								return meta.text()
-									.then(time => {
-										const timestamp = Number(time);
-
-										if (
-											!Number.isFinite(timestamp) ||
-											timestamp <= 0 ||
-											Date.now() - timestamp > MAX_AGE
-										) {
-											console.warn(
-												"[SW] Removing expired or invalid image:",
-												request.url
-											);
-
-											return deleteImageAndMeta(
-												cache,
-												request.url
-											);
-										}
-									});
-							});
-						});
-					});
-
-					return chain;
-				});
-		});
 }
