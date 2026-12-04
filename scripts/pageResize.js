@@ -24,7 +24,7 @@ function cacheAudit() {
 					!new URL(request.url).searchParams.has("sw-meta")
 				);
 
-				console.log(`[SW] 📦 ${cacheName}`);
+				console.group(`[SW] Cache ${cacheName} Contents:`);
 				console.table({
 					total: keys.length,
 					metadata: metadata.length,
@@ -56,6 +56,7 @@ function cacheAudit() {
 						"images have metadata"
 					);
 				}
+				console.groupEnd();
 			});
 		})
 		.catch(error => {
