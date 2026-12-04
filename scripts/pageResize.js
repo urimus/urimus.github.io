@@ -10,21 +10,73 @@ let clickStarted = false;
 const imageCacheResults = new Map();
 const imageCacheStatus = new Map();
 
-if ("serviceWorker" in navigator) {
+function cacheAudit() {
+	const cacheName = "image-cache";
 
+	return caches.open(cacheName)
+		.then(cache => {
+			return cache.keys().then(keys => {
+				const keySet = new Set(keys.map(request => request.url));
+				const metadata = keys.filter(request =>
+					new URL(request.url).searchParams.get("sw-meta") === "1"
+				);
+				const images = keys.filter(request =>
+					!new URL(request.url).searchParams.has("sw-meta")
+				);
+
+				console.log(`[SW] 📦 ${cacheName}`);
+				console.table({
+					total: keys.length,
+					metadata: metadata.length,
+					images: images.length
+				});
+
+				const missingMetadata = [];
+
+				images.forEach(image => {
+					const metaUrl = new URL(image.url);
+					metaUrl.searchParams.set("sw-meta", "1");
+
+					if (!keySet.has(metaUrl.href)) {
+						missingMetadata.push(image.url);
+					}
+				});
+
+				if (missingMetadata.length > 0) {
+					console.error(
+						"[SW] ❌",
+						missingMetadata.length,
+						"images without metadata:",
+						missingMetadata
+					);
+				} else {
+					console.log(
+						"[SW] ✅ All",
+						images.length,
+						"images have metadata"
+					);
+				}
+			});
+		})
+		.catch(error => {
+			console.error("[SW] Cache audit failed:", error);
+		});
+}
+
+if ("serviceWorker" in navigator) {
 	const reloadedBySelf = sessionStorage.getItem("coiReloadedBySelf");
 	sessionStorage.removeItem("coiReloadedBySelf");
 
 	navigator.serviceWorker.addEventListener("controllerchange", () => {
-		console.log("[Service Worker] Controller changed. crossOriginIsolated:", crossOriginIsolated);
+		console.log("[SW] Controller changed. crossOriginIsolated:", crossOriginIsolated);
 
 		if (reloadedBySelf) {
-			console.log("[Service Worker] Reload already performed. No further reload.");
+			console.log("[SW] Reload already performed. No further reload.");
 			return;
 		}
 
 		sessionStorage.setItem("coiReloadedBySelf", "controllerchange");
-		console.log("[Service Worker] Reloading page after controller change.");
+		console.log("[SW] Reloading page after controller change.");
 		window.location.reload();
 	});
 
@@ -32,24 +84,24 @@ if ("serviceWorker" in navigator) {
 		scope: "/"
 	})
 	.then(registration => {
-		console.log("[Service Worker] Registered. crossOriginIsolated:", crossOriginIsolated);
+		console.log("[SW] Registered. crossOriginIsolated:", crossOriginIsolated);
+
+		cacheAudit();
 
 		registration.addEventListener("updatefound", () => {
-			console.log("[Service Worker] Update found. Installing new version.");
+			console.log("[SW] Update found. Installing new version.");
 		});
 
 		if (registration.active && !navigator.serviceWorker.controller) {
-			console.log("[Service Worker] Active worker is not controlling the page.");
+			console.log("[SW] Active worker is not controlling the page.");
 			sessionStorage.setItem("coiReloadedBySelf", "notcontrolling");
-			console.log("[Service Worker] Reloading page to activate Service Worker.");
+			console.log("[SW] Reloading page to activate Service Worker.");
 			window.location.reload();
 			return;
 		}
-
-		console.log("[Service Worker] Controller:", navigator.serviceWorker.controller ? "active" : "none");
 	})
 	.catch(error => {
-		console.log("[Service Worker] Registration failed:", error);
+		console.error("[SW] Registration failed:", error);
 	});
 
 	navigator.serviceWorker.addEventListener("message", event => {
@@ -68,7 +120,6 @@ if ("serviceWorker" in navigator) {
 		imageCacheResults.delete(url);
 		pending.resolve(status);
 	});
-
 }
 
 
