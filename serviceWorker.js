@@ -350,46 +350,6 @@ function createPreloadResponse() {
 }
 
 // =====================================================
-// COMPLETE PRELOAD RESPONSE
-// =====================================================
-
-function completePreloadResponse(cacheRequest, clientId, operation) {
-	return Promise.resolve(operation)
-		.then(() => {
-			return caches.open(CACHE_NAME);
-		})
-		.then(cache => {
-			return cache.match(cacheRequest);
-		})
-		.then(cached => {
-			if (!cached) return false;
-
-			return cached.type === "opaque"
-				? "opaque"
-				: "cached";
-		})
-		.catch(error => {
-			console.error(
-				"[SW] Preload operation failed:",
-				cacheRequest.url,
-				error
-			);
-
-			return false;
-		})
-		.then(status => {
-			return notifyImageCacheResult(
-				clientId,
-				cacheRequest.url,
-				status
-			);
-		})
-		.then(() => {
-			return createPreloadResponse();
-		});
-}
-
-// =====================================================
 // HANDLE IMAGE REQUEST
 // =====================================================
 
@@ -419,7 +379,7 @@ function handleImageRequest(event, request) {
 	// MAIN OPERATION
 	// -------------------------------------------------
 
-	const operation = caches.open(CACHE_NAME)
+	return caches.open(CACHE_NAME)
 		.then(cache => {
 			return cache.match(cacheRequest)
 				.then(cached => {
@@ -470,26 +430,61 @@ function handleImageRequest(event, request) {
 
 						return response;
 					});
+				})
+				.then(response => {
+
+					if (!isPreload) {
+						return response;
+					}
+
+					// -----------------------------------------
+					// PRELOAD RESULT
+					// -----------------------------------------
+
+					return cache.match(cacheRequest)
+						.then(cached => {
+							if (!cached) return false;
+
+							return cached.type === "opaque"
+								? "opaque"
+								: "cached";
+						})
+						.then(status => {
+							return notifyImageCacheResult(
+								event.clientId,
+								cacheRequest.url,
+								status
+							);
+						})
+						.then(() => {
+							return response;
+						});
 				});
+		})
+		.catch(error => {
+
+			if (!isPreload) {
+				throw error;
+			}
+
+			// ---------------------------------------------
+			// PRELOAD ERROR
+			// ---------------------------------------------
+
+			console.error(
+				"[SW] Preload operation failed:",
+				cacheRequest.url,
+				error
+			);
+
+			return notifyImageCacheResult(
+				event.clientId,
+				cacheRequest.url,
+				false
+			).then(() => {
+				return createPreloadResponse();
+			});
 		});
-
-	// -------------------------------------------------
-	// NORMAL IMAGE REQUEST
-	// -------------------------------------------------
-
-	if (!isPreload) {
-		return operation;
-	}
-
-	// -------------------------------------------------
-	// PRELOAD RESULT
-	// -------------------------------------------------
-
-	return completePreloadResponse(
-		cacheRequest,
-		event.clientId,
-		operation
-	);
 }
 
 // =====================================================
