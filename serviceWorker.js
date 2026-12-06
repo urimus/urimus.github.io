@@ -300,7 +300,7 @@ function deleteImageAndMeta(cache, url) {
 // MAIN IMAGE HANDLER
 // =====================================================
 
-function createPreloadResponse() {
+function createPlaceholderResponse() {
 	return new Response(
 		new Uint8Array([
 			71, 73, 70, 56, 57, 97,
@@ -363,10 +363,10 @@ function handleImageRequest(event, request) {
 
 					if (cached) {
 
-						// Opaque responses are treated as misses.
+						// Opaque responses cannot be returned from cache.
 						if (cached.type === "opaque") {
 							if (isPreload) {
-								return createPreloadResponse();
+								return createPlaceholderResponse();
 							}
 
 							return fetchAndCache(
@@ -380,10 +380,6 @@ function handleImageRequest(event, request) {
 							refreshIfNeeded(cache, cacheRequest)
 						);
 
-						if (isPreload) {
-							return createPreloadResponse();
-						}
-
 						return cached;
 					}
 
@@ -395,14 +391,7 @@ function handleImageRequest(event, request) {
 						cache,
 						cacheRequest,
 						false
-					)
-					.then(response => {
-						if (isPreload) {
-							return createPreloadResponse();
-						}
-
-						return response;
-					});
+					);
 				});
 		});
 }
