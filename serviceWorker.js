@@ -287,25 +287,12 @@ function deleteImageAndMeta(cache, url) {
 		const key = new URL(url).href;
 		const metaKey = getMetaKey(key);
 
-		return cache.keys().then(requests => {
-			const imageRequest = requests.find(
-				request => request.url === key
-			);
-
-			const metaRequest = requests.find(
-				request => request.url === metaKey
-			);
-
-			return Promise.all([
-				imageRequest
-					? cache.delete(imageRequest)
-					: Promise.resolve(false),
-
-				metaRequest
-					? cache.delete(metaRequest)
-					: Promise.resolve(false)
-			]);
-		});
+		return Promise.all([
+			cache.delete(key, {
+				ignoreVary: true
+			}),
+			cache.delete(metaKey)
+		]);
 	});
 }
 
@@ -365,7 +352,9 @@ function handleImageRequest(event, request) {
 
 	return caches.open(CACHE_NAME)
 		.then(cache => {
-			return cache.match(cacheRequest)
+			return cache.match(cacheRequest, {
+				ignoreVary: true
+			})
 				.then(cached => {
 
 					// -----------------------------------------
@@ -508,7 +497,9 @@ function cacheImageWithMeta(cache, request, response) {
 			);
 
 			return Promise.all([
-				cache.delete(request),
+				cache.delete(request, {
+					ignoreVary: true
+				}),
 				cache.delete(metaRequest)
 			])
 			.catch(deleteError => {
@@ -561,7 +552,9 @@ function fetchAndCache(cache, request, skipCors = false) {
 					return response;
 				}
 
-				return cache.match(request)
+				return cache.match(request, {
+					ignoreVary: true
+				})
 					.then(fallback => {
 						if (fallback && fallback.type !== "opaque") {
 							return fallback;
@@ -575,7 +568,9 @@ function fetchAndCache(cache, request, skipCors = false) {
 					});
 			})
 			.catch(() => {
-				return cache.match(request)
+				return cache.match(request, {
+					ignoreVary: true
+				})
 					.then(fallback => {
 						if (fallback && fallback.type !== "opaque") {
 							return fallback;
@@ -689,7 +684,9 @@ function fetchAndCache(cache, request, skipCors = false) {
 				err
 			);
 
-			return cache.match(request)
+			return cache.match(request, {
+				ignoreVary: true
+			})
 				.then(fallback => {
 					if (fallback && fallback.type !== "opaque") {
 						return fallback;
