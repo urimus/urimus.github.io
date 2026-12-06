@@ -433,52 +433,32 @@ function refreshIfNeeded(cache, request) {
 
 function cacheImageWithMeta(cache, request, response) {
 	return withKeyLock(request.url, () => {
+		const key = request.url;
 
 		// Do not cache images marked for deletion
-		if (DELETE_INTENT.has(request.url)) {
+		if (DELETE_INTENT.has(key)) {
 			return response;
 		}
 
 		const metaRequest = new Request(
-			getMetaKey(request.url)
+			getMetaKey(key)
 		);
-
-		const saveMeta = (attempt) => {
-			return cache.put(
-				metaRequest,
-				new Response(Date.now().toString())
-			)
-			.catch(err => {
-				console.warn(
-					`[SW] Metadata save failed (${attempt}/3):`,
-					request.url,
-					err
-				);
-
-				if (attempt < 3) {
-					return new Promise(resolve => {
-						setTimeout(resolve, 300 * attempt);
-					}).then(() => saveMeta(attempt + 1));
-				}
-
-				throw err;
-			});
-		};
 
 		return cache.put(
 			request,
 			response.clone()
 		)
 		.then(() => {
-			return saveMeta(1);
+			return cache.put(
+				metaRequest,
+				new Response(Date.now().toString())
+			);
 		})
-		.then(() => {
-			return response;
-		})
+		.then(() => response)
 		.catch(err => {
 			console.error(
 				"[SW] Image + metadata cache failed:",
-				request.url,
+				key,
 				err
 			);
 
@@ -491,7 +471,7 @@ function cacheImageWithMeta(cache, request, response) {
 			.catch(deleteError => {
 				console.error(
 					"[SW] Image + metadata rollback failed:",
-					request.url,
+					key,
 					deleteError
 				);
 			})
