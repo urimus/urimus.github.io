@@ -198,6 +198,11 @@ function loadNextCacheImage(state, images) {
 	const cacheUrl = imgUrl.href;
 	imgUrl.searchParams.set("preload", "1");
 
+console.log("[IOTD] Original:", images[state.index]);
+console.log("[IOTD] Cache key:", cacheUrl);
+console.log("[IOTD] Request:", imgUrl.href);
+console.log("[IOTD] Same origin:", imgUrl.origin === location.origin);
+
 	const img = new Image();
 	img.onload = function () {
 		caches.open("image-cache")
