@@ -1,6 +1,7 @@
 ﻿"use strict";
 // ------------- Global Variables ---------------- //
 let clickStarted = false;
+const cacheName = "image-cache";
 // ------------- End of Global Variables ---------------- //
 
 // =====================================================
@@ -8,8 +9,6 @@ let clickStarted = false;
 // =====================================================
 
 function cacheAudit() {
-	const cacheName = "image-cache";
-
 	return caches.open(cacheName)
 		.then(cache => {
 			return cache.keys().then(keys => {
@@ -200,7 +199,7 @@ function loadNextCacheImage(state, images) {
 
 	const img = new Image();
 	img.onload = function () {
-		caches.open("image-cache")
+		caches.open(cacheName)
 			.then(cache => cache.match(cacheUrl, {
 				ignoreVary: true
 			}))
