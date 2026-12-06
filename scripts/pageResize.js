@@ -201,9 +201,9 @@ function loadNextCacheImage(state, images) {
 	const img = new Image();
 	img.onload = function () {
 		caches.open("image-cache")
-.then(cache => cache.match(cacheUrl, {
-    ignoreVary: true
-}))
+			.then(cache => cache.match(cacheUrl, {
+				ignoreVary: true
+			}))
 			.then(response => {
 				if (!response) {
 					state.failed++;
@@ -212,7 +212,6 @@ function loadNextCacheImage(state, images) {
 				} else {
 					state.cached++;
 				}
-
 				logIfCachingComplete(state, images.length);
 				loadNextCacheImage(state, images);
 			})
