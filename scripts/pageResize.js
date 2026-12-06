@@ -7,9 +7,6 @@ let clickStarted = false;
 // SERVICE WORKER + COI
 // =====================================================
 
-const imageCacheResults = new Map();
-const imageCacheStatus = new Map();
-
 function cacheAudit() {
 	const cacheName = "image-cache";
 
@@ -104,25 +101,7 @@ if ("serviceWorker" in navigator) {
 	.catch(error => {
 		console.error("[SW] Registration failed:", error);
 	});
-
-	navigator.serviceWorker.addEventListener("message", event => {
-		if (!event.data || event.data.type !== "IMAGE_CACHE_RESULT") return;
-
-		const url = event.data.url;
-		const status = event.data.status;
-
-		if (status === "cached" || status === "opaque") {
-			imageCacheStatus.set(url, status);
-		}
-
-		const pending = imageCacheResults.get(url);
-		if (!pending) return;
-
-		imageCacheResults.delete(url);
-		pending.resolve(status);
-	});
 }
-
 
 // --- tab navigation ---
 function keyboardClick(event, el) {
@@ -193,55 +172,6 @@ window.addEventListener("popstate", () => {
 });
 
 // --- preload ---
-function waitImageCacheResult(url) {
-	const cachedStatus = imageCacheStatus.get(url);
-
-	if (cachedStatus === "cached" || cachedStatus === "opaque") {
-		return Promise.resolve(cachedStatus);
-	}
-
-	const existing = imageCacheResults.get(url);
-
-	if (existing) {
-		return existing.promise;
-	}
-
-	let resolvePromise;
-
-	const promise = new Promise(resolve => {
-		resolvePromise = resolve;
-	});
-
-	const pending = {
-		promise: promise,
-		resolve: resolvePromise
-	};
-
-	imageCacheResults.set(url, pending);
-
-	caches.open("image-cache")
-		.then(cache => {
-			return cache.match(url);
-		})
-		.then(response => {
-			if (!response) return;
-			if (imageCacheResults.get(url) !== pending) return;
-
-			imageCacheResults.delete(url);
-
-			const status = response.type === "opaque"
-				? "opaque"
-				: "cached";
-
-			imageCacheStatus.set(url, status);
-			pending.resolve(status);
-		})
-		.catch(() => {});
-
-	return promise;
-}
-
-
 function round(num, digits = 4) {
 	const factor = 10 ** digits;
 	return Math.round(num * factor) / factor;
@@ -260,38 +190,37 @@ function logIfCachingComplete(state, total) {
 	console.groupEnd();
 }
 
-function cancelImageCacheResult(url) {
-	const pending = imageCacheResults.get(url);
-	if (!pending) return;
-
-	imageCacheResults.delete(url);
-	pending.resolve(false);
-}
-
 function loadNextCacheImage(state, images) {
 	state.index++;
 	if (state.index >= images.length) return;
+
 	const imgUrl = new URL(images[state.index], document.baseURI);
 	const cacheUrl = imgUrl.href;
 	imgUrl.searchParams.set("preload", "1");
-	const cacheResult = waitImageCacheResult(cacheUrl);
+
 	const img = new Image();
 	img.onload = function () {
-		cacheResult.then(function (status) {
-			if (status === "cached") {
-				state.cached++;
-			} else if (status === "opaque") {
-				state.opaque++;
-			} else {
-				state.failed++;
-			}
+		caches.open("image-cache")
+			.then(cache => cache.match(cacheUrl))
+			.then(response => {
+				if (!response) {
+					state.failed++;
+				} else if (response.type === "opaque") {
+					state.opaque++;
+				} else {
+					state.cached++;
+				}
 
-			logIfCachingComplete(state, images.length);
-			loadNextCacheImage(state, images);
-		});
+				logIfCachingComplete(state, images.length);
+				loadNextCacheImage(state, images);
+			})
+			.catch(() => {
+				state.failed++;
+				logIfCachingComplete(state, images.length);
+				loadNextCacheImage(state, images);
+			});
 	};
 	img.onerror = function () {
-		cancelImageCacheResult(cacheUrl);
 		state.failed++;
 		logIfCachingComplete(state, images.length);
 		loadNextCacheImage(state, images);

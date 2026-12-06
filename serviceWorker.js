@@ -313,22 +313,6 @@ function deleteImageAndMeta(cache, url) {
 // MAIN IMAGE HANDLER
 // =====================================================
 
-function notifyImageCacheResult(clientId, url, status) {
-	if (!clientId) return Promise.resolve();
-
-	return self.clients.get(clientId)
-		.then(client => {
-			if (client) {
-				client.postMessage({
-					type: "IMAGE_CACHE_RESULT",
-					url: url,
-					status: status
-				});
-			}
-		})
-		.catch(() => {});
-}
-
 function createPreloadResponse() {
 	return new Response(
 		new Uint8Array([
@@ -430,35 +414,6 @@ function handleImageRequest(event, request) {
 
 						return response;
 					});
-				})
-				.then(response => {
-
-					if (!isPreload) {
-						return response;
-					}
-
-					// -----------------------------------------
-					// PRELOAD RESULT
-					// -----------------------------------------
-
-					return cache.match(cacheRequest)
-						.then(cached => {
-							if (!cached) return false;
-
-							return cached.type === "opaque"
-								? "opaque"
-								: "cached";
-						})
-						.then(status => {
-							return notifyImageCacheResult(
-								event.clientId,
-								cacheRequest.url,
-								status
-							);
-						})
-						.then(() => {
-							return response;
-						});
 				});
 		})
 		.catch(error => {
@@ -467,23 +422,13 @@ function handleImageRequest(event, request) {
 				throw error;
 			}
 
-			// ---------------------------------------------
-			// PRELOAD ERROR
-			// ---------------------------------------------
-
 			console.error(
 				"[SW] Preload operation failed:",
 				cacheRequest.url,
 				error
 			);
 
-			return notifyImageCacheResult(
-				event.clientId,
-				cacheRequest.url,
-				false
-			).then(() => {
-				return createPreloadResponse();
-			});
+			return createPreloadResponse();
 		});
 }
 
