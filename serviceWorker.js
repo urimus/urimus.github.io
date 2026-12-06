@@ -504,7 +504,7 @@ function fetchAndCache(cache, request, skipCors = false) {
 					response.status !== 503 &&
 					response.type !== "opaque"
 				) {
-					return response;
+					return response.clone();
 				}
 
 				return cache.match(request, {
@@ -516,7 +516,7 @@ function fetchAndCache(cache, request, skipCors = false) {
 						}
 
 						return response && response.type !== "opaque"
-							? response
+							? response.clone()
 							: new Response("", {
 								status: 503
 							});
