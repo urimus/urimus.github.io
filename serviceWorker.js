@@ -404,20 +404,6 @@ function handleImageRequest(event, request) {
 						return response;
 					});
 				});
-		})
-		.catch(error => {
-
-			if (!isPreload) {
-				throw error;
-			}
-
-			console.error(
-				"[SW] Preload operation failed:",
-				cacheRequest.url,
-				error
-			);
-
-			return createPreloadResponse();
 		});
 }
 
