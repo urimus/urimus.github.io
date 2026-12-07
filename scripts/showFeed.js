@@ -799,7 +799,6 @@ function showEntry(type, source, lang, result, i, appendEntry = true) {
 	result.entries[i].storage.loadingImg = Img;
 	result.entries[i].storage.container = container;
 
-	// preload later
 	// ------------- Additional Images Show/Hide -------------- //
 	if (entry.additMedia?.length) {
 		const expansionImgSpan = document.createElement('span');
@@ -872,7 +871,7 @@ function showEntry(type, source, lang, result, i, appendEntry = true) {
 					'background-color:transparent;' +
 					'aspect-ratio:16/9;';
 				if (isEmbed(entry.video)) {
-			        const ifrm = document.createElement("iframe");
+					const ifrm = document.createElement("iframe");
 					ifrm.credentialless = true;
 					ifrm.width = entry.media.width;
 					ifrm.style.cssText = cssText;
