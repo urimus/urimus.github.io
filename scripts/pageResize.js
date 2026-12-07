@@ -81,7 +81,7 @@ if ("serviceWorker" in navigator) {
 		scope: "/"
 	})
 	.then(registration => {
-		console.log("[SW] Registered. crossOriginIsolated:", crossOriginIsolated);
+		console.log("[SW] Service Worker Registered. crossOriginIsolated:", crossOriginIsolated);
 
 		cacheAudit();
 
