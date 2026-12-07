@@ -322,6 +322,9 @@ function preloadImagesGeneral() {
 
 // --- Listerners ---
 document.addEventListener("DOMContentLoaded", () => {
+	
+	setBackgroundImages();
+	
 	const page = window.location.pathname;
 	if (page == "/" || page == "/index.html") return;
 	document.body.addEventListener("pointerover", (event) => {
@@ -334,19 +337,6 @@ document.addEventListener("DOMContentLoaded", () => {
 		if (event.target === document.body) hideSubMenu();
 	});
 
-	// for amv only
-	if (page.startsWith("/amv")) {
-		const lang = document.documentElement.lang;
-		if (lang == "ru") {
-			processPageResize('rus');
-		} else if (lang == "en")  {
-			processPageResize('eng');
-		} else if (lang == "la")  {
-			processPageResize('lat');
-		} else {
-			processPageResize('eng');
-		}
-	}
 });
 
 window.addEventListener("resize", () => {
@@ -567,8 +557,15 @@ function processPageResize(lang) {
 		if (textArea != null && textArea.value != "") adjustTextarea();
 	}
 
-	if (isMobile()) return;
+	setBackgroundImages();
+}
 
+// --- setBackgroundImages ---
+function setBackgroundImages() {
+
+	if (isMobile()) return;
+	
+	const page = window.location.pathname;
 	const imageWidth = (document.documentElement.clientWidth - 1000) / 2;
 	let imgBg = document.getElementById("imgBg");
 	let imgBgStar = document.getElementById("imgBgStar");
