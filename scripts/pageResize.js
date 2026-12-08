@@ -368,8 +368,13 @@ function checkMenu6() {
 document.addEventListener("DOMContentLoaded", () => {
 
 	setBackgroundImages();
-	let lang = document.documentElement.lang;
-	if (lang === "zxx") lang = "eng";
+	const langMap = {
+		ru: "rus",
+		en: "eng",
+		la: "lat"
+	};
+	const lang = langMap[document.documentElement.lang] || "eng";
+
 	changeLanguage(lang);
 	checkMenu6();
 
