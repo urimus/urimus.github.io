@@ -883,9 +883,6 @@ function showEntry(type, source, lang, result, i, appendEntry = true) {
 						"fullscreen;" +
 						"gyroscope;" +
 						"picture-in-picture;";
-					ifrm.onload = function () {
-						this.style.aspectRatio = "auto";
-					}
 					const url = new URL(entry.video);
 					url.searchParams.set("autoplay", "1");
 					url.searchParams.set("mute", "0");
