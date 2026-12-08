@@ -322,9 +322,12 @@ function preloadImagesGeneral() {
 
 // --- Listerners ---
 document.addEventListener("DOMContentLoaded", () => {
-	
+
 	setBackgroundImages();
-	
+	const lang = document.documentElement.lang;
+	changeLanguage(lang);
+	checkMenu6();
+
 	const page = window.location.pathname;
 	if (page == "/" || page == "/index.html") return;
 	document.body.addEventListener("pointerover", (event) => {
@@ -538,7 +541,6 @@ function processPageResize(lang) {
 	const scrollDiv = document.getElementById('scrollDiv');
 	const page = window.location.pathname;
 	if (lang) { // load
-		changeLanguage(lang);
 		const excludedPages = ["/about_me", "/news", "/site_map", "/html_editor"];
 		if ("serviceWorker" in navigator && !excludedPages.some(path => page.startsWith(path))) {
 			requestIdleCallback(() => {
@@ -547,7 +549,6 @@ function processPageResize(lang) {
 				});
 			});
 		}
-		checkMenu6();
 	}
 
 	if (page.startsWith("/about_me")) correctInformationDiv();
