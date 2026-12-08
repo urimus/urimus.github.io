@@ -320,11 +320,56 @@ function preloadImagesGeneral() {
 	preloadImages(images, "general images");
 }
 
+// --- html editor menu corr ---
+function checkMenu6() {
+	const menu6 = document.getElementById('menu_6');
+	if (!menu6) return;
+
+	const disableMenu6 = title => {
+		if (menu6.dataset.menuDisabled) return;
+		menu6.setAttribute("title", title);
+		menu6.dataset.ttcolor = "blue";
+		menu6.innerHTML =
+			"<s style='text-decoration: line-through; text-decoration-thickness: 2px;'>" +
+			menu6.innerHTML.trim() +
+			"</s>";
+		menu6.dataset.menuDisabled = "true";
+	}
+
+	if (isMobile()) {
+		disableMenu6(t("htmlEditorIsNotSupported"));
+		return;
+	} 
+
+	axios.get("scripts/php/checkPHP.php")
+	.then(
+		response => {
+			const data = response.data;
+			if (String(data).startsWith("<?")) {
+				disableMenu6(
+					t("phpIsNotSupported") +
+					window.location.hostname +
+					t("htmlEditorIsNotFunctioning")
+				);
+			}
+		},
+		error => {
+			consoleAxiosError(error);
+			disableMenu6(
+				t("phpIsNotSupported") +
+				window.location.hostname +
+				t("htmlEditorIsNotFunctioning")
+			);
+		}
+	);
+}
+
 // --- Listerners ---
 document.addEventListener("DOMContentLoaded", () => {
 
 	setBackgroundImages();
-	const lang = document.documentElement.lang;
+	let lang = document.documentElement.lang;
+	if (lang === "zxx") lang = "eng";
 	changeLanguage(lang);
 	checkMenu6();
 
@@ -489,50 +534,6 @@ function consoleAxiosError(error, description) {
 	}
 
 	console.groupEnd();
-}
-
-// --- html editor menu corr ---
-function checkMenu6() {
-	const menu6 = document.getElementById('menu_6');
-	if (!menu6) return;
-
-	const disableMenu6 = title => {
-		if (menu6.dataset.menuDisabled) return;
-		menu6.setAttribute("title", title);
-		menu6.dataset.ttcolor = "blue";
-		menu6.innerHTML =
-			"<s style='text-decoration: line-through; text-decoration-thickness: 2px;'>" +
-			menu6.innerHTML.trim() +
-			"</s>";
-		menu6.dataset.menuDisabled = "true";
-	}
-
-	if (isMobile()) {
-		disableMenu6(t("htmlEditorIsNotSupported"));
-		return;
-	} 
-
-	axios.get("scripts/php/checkPHP.php")
-	.then(
-		response => {
-			const data = response.data;
-			if (String(data).startsWith("<?")) {
-				disableMenu6(
-					t("phpIsNotSupported") +
-					window.location.hostname +
-					t("htmlEditorIsNotFunctioning")
-				);
-			}
-		},
-		error => {
-			consoleAxiosError(error);
-			disableMenu6(
-				t("phpIsNotSupported") +
-				window.location.hostname +
-				t("htmlEditorIsNotFunctioning")
-			);
-		}
-	);
 }
 
 // --- pageResize ---
