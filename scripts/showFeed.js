@@ -1746,7 +1746,6 @@ function preloadImagesAddit(result) {
 
 function optimizeUpdateResult(type, source, lang, resultOrig) {
 	const result = {};
-	let i = -1;
 
 	result.feedXML = resultOrig.feedXML;
 
@@ -1832,14 +1831,8 @@ function optimizeUpdateResult(type, source, lang, resultOrig) {
 		return ["mp4", "3gp", "ogg", "webm", "mov", "m4v"].includes(ext);
 	};
 
-	for (let c = 0; c < items.length; c++) {
-		const entry = items[c];
-		if (source == "nasa" && entry.category) {
-			const categories = Array.isArray(entry.category) ? entry.category : [entry.category];
-			if (categories.map(c => c._cdata || c._text).filter(Boolean).includes("APOD")) continue;
-		}
-
-		i++;
+	for (let i = 0; i < items.length; i++) {
+		const entry = items[i];
 
 		result.entries[i] = {};
 		const newEntry = result.entries[i];
