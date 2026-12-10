@@ -719,7 +719,7 @@ function preloadImage(type, source, lang, result) {
 			preloadImg.src = origUrl;
 		} else if (!isSecondAttempt && (source === "nasa" || source === "artemis")) {
 			isSecondAttempt = true;
-			preloadImg.src = mediaUrl;			
+			preloadImg.src = entry.media.url;			
 		} else {
 			showErrorImage();
 		}
