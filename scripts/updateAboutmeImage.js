@@ -215,6 +215,7 @@ function updateAboutMeImage3(lang, i) {
 	}
 	correctInformationDiv();
 
+	let imgLoadSecondAttempt = false;
 	const Img = document.createElement("img");
 	Img.setAttribute('id', "iotd");
 	Img.setAttribute('class', "text_blue");
@@ -224,7 +225,13 @@ function updateAboutMeImage3(lang, i) {
 	Img.setAttribute('title', entry_title);
 	Img.setAttribute('width', 450);
 	Img.onerror = function () {
-		showErrorImage(t("image") + "#" + (i + 1) + " " + t("loadingFailed") + ".");
+		// try without w=450
+		if (!imgLoadSecondAttempt) {
+			imgLoadSecondAttempt = true;
+			Img.src = entry.media.url;
+		} else {
+			showErrorImage(t("image") + "#" + (i + 1) + " " + t("loadingFailed") + ".");
+		}
 	}
 	Img.onload = function () {
 		const Img2 = document.getElementById("iotd");
