@@ -605,8 +605,7 @@ function isEmbed(url) {
 function preloadImage(type, source, lang, result) {
 	// 5 preloads simultaneously only
 
-	let isOrigUrl=0;
-	let newUrl;
+	let isSecondAttempt = false;
 	const totalEntries = result.entries.length;
 	let preloadStartedCount=0;
 	let preloadPassedCount=0;
@@ -711,34 +710,31 @@ function preloadImage(type, source, lang, result) {
 		};
 
 		// try origUrl if set
-		newUrl = entry.media.origUrl;
-		if (typeof newUrl !== 'undefined' && isOrigUrl == 0 && newUrl != preloadImg.src) {
-			if (newUrl.endsWith("no_image.png")) { showErrorImage(); return; }
+		const origUrl = entry.media.origUrl;
+		if (origUrl && !isSecondAttempt && origUrl != preloadImg.src) {
+			isSecondAttempt = true;
+			if (origUrl.endsWith("no_image.png")) { showErrorImage(); return; }
 			preloadImg.alt = sanitizeAndText(entry.media.origComment ?? "");
 			preloadImg.title = sanitizeAndText(entry.media.origComment ?? "");
-			if (source === "nasa" || source === "artemis") {
-				const url = new URL(newUrl);
-				url.searchParams.set("w", "450");
-				newUrl = url.toString();
-			}
-			preloadImg.src = newUrl;
-			isOrigUrl = 1;
+			preloadImg.src = origUrl;
+		} else if (!isSecondAttempt && (source === "nasa" || source === "artemis")) {
+			isSecondAttempt = true;
+			preloadImg.src = mediaUrl;			
 		} else {
 			showErrorImage();
-			return;
 		}
 	}
 
-	newUrl = entry.media.url;
+	let mediaUrl = entry.media.url;
 	entry.storage.preloadStarted=1;
 	entry.storage.preloadComplete=0;
-	if (newUrl.endsWith("no_image.png")) { preloadImg.src = newUrl; return; }
+	if (mediaUrl.endsWith("no_image.png")) { preloadImg.src = mediaUrl; return; }
 	if (source === "nasa" || source === "artemis") {
-		const url = new URL(newUrl);
+		const url = new URL(mediaUrl);
 		url.searchParams.set("w", "450");
-		newUrl = url.toString();
+		mediaUrl = url.toString();
 	}
-	preloadImg.src = newUrl;
+	preloadImg.src = mediaUrl;
 }
 // ------------- End of Image Preload -------------- //
 

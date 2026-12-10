@@ -215,7 +215,7 @@ function updateAboutMeImage3(lang, i) {
 	}
 	correctInformationDiv();
 
-	let imgLoadSecondAttempt = false;
+	let isSecondAttempt = false;
 	const Img = document.createElement("img");
 	Img.setAttribute('id', "iotd");
 	Img.setAttribute('class', "text_blue");
@@ -226,8 +226,8 @@ function updateAboutMeImage3(lang, i) {
 	Img.setAttribute('width', 450);
 	Img.onerror = function () {
 		// try without w=450
-		if (!imgLoadSecondAttempt) {
-			imgLoadSecondAttempt = true;
+		if (!isSecondAttempt) {
+			isSecondAttempt = true;
 			Img.src = entry.media.url;
 		} else {
 			showErrorImage(t("image") + "#" + (i + 1) + " " + t("loadingFailed") + ".");
