@@ -62,6 +62,7 @@ Action Horror
 - Drive Back
 - Mercy
 - Predator: Badlands
+- Red Sonja
 
 Body Horror
 - Antlers
