@@ -1454,9 +1454,6 @@ function loadFeed(type, source, lang, feedURL, loadAttempt = 1) {
 		params: {
 			...(useProxy ? { url: feedURL } : {}),
 			_: Date.now()
-		},
-		headers: {
-			"Cache-Control": "no-cache, no-store"
 		}
 	};
 
@@ -2179,9 +2176,6 @@ function update(i, source, type, result, lang, controller, updateAttempt = 1, re
 		params: {
 			url: result.entries[i].link,
 			_: Date.now()
-		},
-		headers: {
-			"Cache-Control": "no-cache, no-store"
 		},
 		signal: controller.signal
 	})

@@ -98,9 +98,6 @@ function updateAboutMeImage2(lang, i, loadAttempt = 1) {
 	axios.get(feedURL, {
 		params: {
 			_: Date.now()
-		},
-		headers: {
-			"Cache-Control": "no-cache, no-store"
 		}
 	})
 	.then(
