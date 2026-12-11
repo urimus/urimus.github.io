@@ -99,7 +99,9 @@ function updateAboutMeImage2(lang, i, loadAttempt = 1) {
 		params: {
 			_: Date.now()
 		},
-		timeout: 10000 // 10 sec
+		headers: {
+			"Cache-Control": "no-cache, no-store"
+		}
 	})
 	.then(
 		response => {
