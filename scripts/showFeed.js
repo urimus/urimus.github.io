@@ -433,24 +433,29 @@ function showFeedTitle(type, source, lang, result) {
 	aLogo.setAttribute('target', '_blank');
 	aLogo.setAttribute('tabindex', "0");
 	aLogo.setAttribute('title', title + description);
-
 	const logoImg = document.createElement("img");
 	logoImg.setAttribute('class', "thumbnail_image_red_png");
 	logoImg.setAttribute('alt', title);
-
-	if (source == "artemis") {
-		logoImg.setAttribute('height', 54);
-	} else {
-		logoImg.setAttribute('height', 27);
-	}
-
+	logoImg.setAttribute('height', 27);
 	logoImg.onload = function () {
 		adjustFeedScrollDiv();
 	};
-
 	logoImg.src = result.image;
 	aLogo.appendChild(logoImg);
 	container.appendChild(aLogo);
+	
+	if (source == "artemis" || (source == "nasa" && type == "artemis")) {
+		const logoImg2 = document.createElement("img");
+		const artemisTitle = "NASA’s Artemis Mission";
+		logoImg2.setAttribute('alt', artemisTitle);
+		logoImg2.setAttribute('title', artemisTitle);
+		logoImg2.setAttribute('height', 54);
+		logoImg2.onload = function () {
+			adjustFeedScrollDiv();
+		};
+		logoImg2.src = "images/icons/feed/artemis_logo.svg";
+		container.appendChild(aLogo);
+	}
 
 	const Div = document.createElement('div');
 	Div.innerHTML = "<span id='loadedCount'>0/</span>" +
@@ -1745,8 +1750,7 @@ function optimizeUpdateResult(type, source, lang, resultOrig) {
 
 	result.feedXML = resultOrig.feedXML;
 
-	if (source == "artemis") result.image = "images/icons/feed/artemis_logo.svg";
-	if (source == "nasa") result.image = "images/icons/feed/nasa_worm_logo.svg";
+	if (source == "nasa" || source == "artemis") result.image = "images/icons/feed/nasa_worm_logo.svg";
 	if (source == "merco") result.image = "images/icons/feed/mercopress_logo.png";
 	if (source == "phys.org") result.image = "images/icons/feed/phys_org_logo.png";
 	if (source == "yonhap") result.image = "images/icons/feed/yonhap_news_logo.svg";
