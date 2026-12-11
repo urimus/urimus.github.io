@@ -454,7 +454,7 @@ function showFeedTitle(type, source, lang, result) {
 			adjustFeedScrollDiv();
 		};
 		logoImg2.src = "images/icons/feed/artemis_logo.svg";
-		container.appendChild(aLogo);
+		container.appendChild(logoImg2);
 	}
 
 	const Div = document.createElement('div');
