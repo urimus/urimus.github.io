@@ -5,7 +5,7 @@ const cacheName = "image-cache";
 // ------------- End of Global Variables ---------------- //
 
 // =====================================================
-// GALLERIA — CREDENTIALLESS IFRAMES
+// YOUTUBE — CREDENTIALLESS IFRAMES
 // =====================================================
 
 (function() {
@@ -19,12 +19,14 @@ const cacheName = "image-cache";
 	}
 
 	// -------------------------------------------------
-	// CHECK GALLERIA
+	// CHECK YOUTUBE URL
 	// -------------------------------------------------
 
-	const isGalleria = (iframe) => {
-		return iframe.closest(".galleria") !== null;
-	};
+	function isYouTube(url) {
+
+		return /^https?:\/\/(www\.)?youtube(-nocookie)?\.com\//i.test(url);
+
+	}
 
 	// -------------------------------------------------
 	// INTERCEPT IFRAME SRC PROPERTY
@@ -36,21 +38,28 @@ const cacheName = "image-cache";
 	);
 
 	if (descriptor && descriptor.set && descriptor.get) {
+
 		Object.defineProperty(
 			HTMLIFrameElement.prototype,
 			"src",
 			{
 				configurable: descriptor.configurable,
 				enumerable: descriptor.enumerable,
+
 				get: descriptor.get,
+
 				set: function(value) {
-					if (isGalleria(this)) {
+
+					if (isYouTube(String(value))) {
 						this.credentialless = true;
 					}
+
 					descriptor.set.call(this, value);
+
 				}
 			}
 		);
+
 	}
 
 	// -------------------------------------------------
@@ -58,16 +67,21 @@ const cacheName = "image-cache";
 	// -------------------------------------------------
 
 	const originalSetAttribute = Element.prototype.setAttribute;
+
 	Element.prototype.setAttribute = function(name, value) {
+
 		if (
 			this instanceof HTMLIFrameElement &&
 			String(name).toLowerCase() === "src" &&
-			isGalleria(this)
+			isYouTube(String(value))
 		) {
 			this.credentialless = true;
 		}
+
 		return originalSetAttribute.call(this, name, value);
+
 	};
+
 })();
 
 // =====================================================
