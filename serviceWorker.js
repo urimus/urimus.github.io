@@ -108,6 +108,26 @@ self.addEventListener("fetch", event => {
 	}
 
 	// -------------------------------------------------
+	// YOUTUBE — BYPASS SERVICE WORKER
+	// -------------------------------------------------
+
+	const host = url.hostname;
+
+	if (
+		host === "youtube.com" ||
+		host.endsWith(".youtube.com") ||
+		host === "youtube-nocookie.com" ||
+		host.endsWith(".youtube-nocookie.com") ||
+		host === "googlevideo.com" ||
+		host.endsWith(".googlevideo.com") ||
+		host === "ytimg.com" ||
+		host.endsWith(".ytimg.com") ||
+		host === "youtubei.googleapis.com"
+	) {
+		return;
+	}
+
+	// -------------------------------------------------
 	// only-if-cached + cross-origin
 	// -------------------------------------------------
 
@@ -180,16 +200,11 @@ function handleCOIRequest(request) {
 
 			newHeaders.set(
 				"Cross-Origin-Embedder-Policy",
-				"unsafe-none"
-			);
-/*
-			newHeaders.set(
-				"Cross-Origin-Embedder-Policy",
 				coepCredentialless
 					? "credentialless"
 					: "require-corp"
 			);
-*/
+
 			newHeaders.set(
 				"Cross-Origin-Opener-Policy",
 				"same-origin"
