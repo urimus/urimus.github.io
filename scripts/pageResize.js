@@ -5,7 +5,7 @@ const cacheName = "image-cache";
 // ------------- End of Global Variables ---------------- //
 
 // =====================================================
-// GALLERIA — YOUTUBE CREDENTIALLESS IFRAMES
+// YOUTUBE — CREDENTIALLESS IFRAMES
 // =====================================================
 
 (function() {
@@ -19,50 +19,67 @@ const cacheName = "image-cache";
 	}
 
 	// -------------------------------------------------
-	// CHECK GALLERIA
+	// CHECK YOUTUBE URL
 	// -------------------------------------------------
 
-	if (!document.querySelector(".galleria")) {
-		return;
+	function isYouTube(url) {
+
+		return /^https?:\/\/(www\.)?youtube(-nocookie)?\.com\//i.test(url);
+
 	}
 
 	// -------------------------------------------------
-	// INTERCEPT IFRAME CREATION
+	// INTERCEPT IFRAME SRC PROPERTY
 	// -------------------------------------------------
 
-	const originalCreateElement = document.createElement;
+	const descriptor = Object.getOwnPropertyDescriptor(
+		HTMLIFrameElement.prototype,
+		"src"
+	);
 
-	document.createElement = function(tagName, options) {
+	if (descriptor && descriptor.set && descriptor.get) {
 
-		const element = originalCreateElement.call(
-			document,
-			tagName,
-			options
+		Object.defineProperty(
+			HTMLIFrameElement.prototype,
+			"src",
+			{
+				configurable: descriptor.configurable,
+				enumerable: descriptor.enumerable,
+
+				get: descriptor.get,
+
+				set: function(value) {
+
+					if (isYouTube(String(value))) {
+						this.credentialless = true;
+					}
+
+					descriptor.set.call(this, value);
+
+				}
+			}
 		);
 
-		if (String(tagName).toLowerCase() === "iframe") {
+	}
 
-			const originalSetAttribute = element.setAttribute;
+	// -------------------------------------------------
+	// INTERCEPT setAttribute
+	// -------------------------------------------------
 
-			element.setAttribute = function(name, value) {
+	const originalSetAttribute = Element.prototype.setAttribute;
 
-				if (
-					String(name).toLowerCase() === "src" &&
-					/youtube(-nocookie)?\.com/i.test(value)
-				) {
-					element.credentialless = true;
-				}
+	Element.prototype.setAttribute = function(name, value) {
 
-				return originalSetAttribute.call(
-					this,
-					name,
-					value
-				);
-			};
-
+		if (
+			this instanceof HTMLIFrameElement &&
+			String(name).toLowerCase() === "src" &&
+			isYouTube(String(value))
+		) {
+			this.credentialless = true;
 		}
 
-		return element;
+		return originalSetAttribute.call(this, name, value);
+
 	};
 
 })();
