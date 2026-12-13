@@ -5,6 +5,69 @@ const cacheName = "image-cache";
 // ------------- End of Global Variables ---------------- //
 
 // =====================================================
+// GALLERIA — YOUTUBE CREDENTIALLESS IFRAMES
+// =====================================================
+
+(function() {
+
+	// -------------------------------------------------
+	// CHECK SUPPORT
+	// -------------------------------------------------
+
+	if (!("credentialless" in HTMLIFrameElement.prototype)) {
+		return;
+	}
+
+	// -------------------------------------------------
+	// CHECK GALLERIA
+	// -------------------------------------------------
+
+	if (!document.querySelector(".galleria")) {
+		return;
+	}
+
+	// -------------------------------------------------
+	// INTERCEPT IFRAME CREATION
+	// -------------------------------------------------
+
+	const originalCreateElement = document.createElement;
+
+	document.createElement = function(tagName, options) {
+
+		const element = originalCreateElement.call(
+			document,
+			tagName,
+			options
+		);
+
+		if (String(tagName).toLowerCase() === "iframe") {
+
+			const originalSetAttribute = element.setAttribute;
+
+			element.setAttribute = function(name, value) {
+
+				if (
+					String(name).toLowerCase() === "src" &&
+					/youtube(-nocookie)?\.com/i.test(value)
+				) {
+					element.credentialless = true;
+				}
+
+				return originalSetAttribute.call(
+					this,
+					name,
+					value
+				);
+			};
+
+		}
+
+		return element;
+	};
+
+})();
+
+// =====================================================
 // SERVICE WORKER + COI
 // =====================================================
 
