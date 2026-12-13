@@ -180,11 +180,16 @@ function handleCOIRequest(request) {
 
 			newHeaders.set(
 				"Cross-Origin-Embedder-Policy",
+				"unsafe-none"
+			);
+/*
+			newHeaders.set(
+				"Cross-Origin-Embedder-Policy",
 				coepCredentialless
 					? "credentialless"
 					: "require-corp"
 			);
-
+*/
 			newHeaders.set(
 				"Cross-Origin-Opener-Policy",
 				"same-origin"
