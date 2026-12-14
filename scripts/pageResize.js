@@ -16,7 +16,7 @@ const cacheName = "image-cache";
 	);
 	const originalSetAttribute = Element.prototype.setAttribute;
 
-	function prepareYouTube(iframe, value) {
+	const prepareYouTube = (iframe, value) => {
 		let url;
 		try {
 			url = new URL(String(value), document.baseURI);
