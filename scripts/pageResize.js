@@ -4,6 +4,10 @@ let clickStarted = false;
 const cacheName = "image-cache";
 // ------------- End of Global Variables ---------------- //
 
+// =====================================================
+// YOUTUBE — CREDENTIALLESS IFRAMES
+// =====================================================
+
 (function() {
 
 	const descriptor = Object.getOwnPropertyDescriptor(
