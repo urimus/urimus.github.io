@@ -4,84 +4,67 @@ let clickStarted = false;
 const cacheName = "image-cache";
 // ------------- End of Global Variables ---------------- //
 
-// =====================================================
-// YOUTUBE — CREDENTIALLESS IFRAMES
-// =====================================================
-
 (function() {
-
-	// -------------------------------------------------
-	// CHECK SUPPORT
-	// -------------------------------------------------
-
-	if (!("credentialless" in HTMLIFrameElement.prototype)) {
-		return;
-	}
-
-	// -------------------------------------------------
-	// CHECK YOUTUBE URL
-	// -------------------------------------------------
-
-	function isYouTube(url) {
-
-		return /^https?:\/\/(www\.)?youtube(-nocookie)?\.com\//i.test(url);
-
-	}
-
-	// -------------------------------------------------
-	// INTERCEPT IFRAME SRC PROPERTY
-	// -------------------------------------------------
 
 	const descriptor = Object.getOwnPropertyDescriptor(
 		HTMLIFrameElement.prototype,
 		"src"
 	);
-
-	if (descriptor && descriptor.set && descriptor.get) {
-
-		Object.defineProperty(
-			HTMLIFrameElement.prototype,
-			"src",
-			{
-				configurable: descriptor.configurable,
-				enumerable: descriptor.enumerable,
-
-				get: descriptor.get,
-
-				set: function(value) {
-
-					if (isYouTube(String(value))) {
-						this.credentialless = true;
-					}
-
-					descriptor.set.call(this, value);
-
-				}
-			}
-		);
-
-	}
-
-	// -------------------------------------------------
-	// INTERCEPT setAttribute
-	// -------------------------------------------------
-
 	const originalSetAttribute = Element.prototype.setAttribute;
 
-	Element.prototype.setAttribute = function(name, value) {
-
-		if (
-			this instanceof HTMLIFrameElement &&
-			String(name).toLowerCase() === "src" &&
-			isYouTube(String(value))
-		) {
-			this.credentialless = true;
+	function prepareYouTube(iframe, value) {
+		let url;
+		try {
+			url = new URL(String(value), document.baseURI);
+		} catch (e) {
+			return value;
 		}
 
+		if (!/(^|\.)youtube(-nocookie)?\.com$/i.test(url.hostname)) {
+			return value;
+		}
+
+		// Credentialless
+		if ("credentialless" in iframe) {
+			iframe.credentialless = true;
+		}
+
+		// Permissions
+		iframe.setAttribute(
+			"allow",
+			"accelerometer; autoplay; clipboard-write; encrypted-media; " +
+			"fullscreen; gyroscope; picture-in-picture"
+		);
+
+		// YouTube autoplay
+		url.searchParams.set("autoplay", "1");
+		url.searchParams.set("mute", "0");
+		return url.toString();
+	}
+
+	// Intercept iframe.src
+	if (descriptor && descriptor.set && descriptor.get) {
+		Object.defineProperty(HTMLIFrameElement.prototype, "src", {
+			configurable: descriptor.configurable,
+			enumerable: descriptor.enumerable,
+			get: descriptor.get,
+			set: function(value) {
+				value = prepareYouTube(this, value);
+				descriptor.set.call(this, value);
+			}
+		});
+	}
+
+	// Intercept setAttribute("src", ...)
+	Element.prototype.setAttribute = function(name, value) {
+		if (
+			this instanceof HTMLIFrameElement &&
+			String(name).toLowerCase() === "src"
+		) {
+			value = prepareYouTube(this, value);
+		}
 		return originalSetAttribute.call(this, name, value);
-
 	};
-
 })();
 
 // =====================================================
