@@ -4228,7 +4228,6 @@ if (lang=="eng") {
 	wholeMenu["Different"].link = "stuff_different_eng.html";
 	wholeMenu["Different"].html = 'Different';
 
-
 	wholeMenu["Chupacabra"] = {};
 	wholeMenu["Chupacabra"].id = "14_2";
 	wholeMenu["Chupacabra"].color = "black";
@@ -4237,28 +4236,21 @@ if (lang=="eng") {
 	wholeMenu["Chupacabra"].html = 'Chupacabra';
 
 	wholeMenu["Hyperspace"] = {};
-	wholeMenu["Hyperspace"].id = "14_4";
+	wholeMenu["Hyperspace"].id = "14_3";
 	wholeMenu["Hyperspace"].color = "black";
 	wholeMenu["Hyperspace"].hasSub = 0;
 	wholeMenu["Hyperspace"].link = "stuff_hyperspace_eng.html";
 	wholeMenu["Hyperspace"].html = 'Hyperspace';
 
-	wholeMenu["Images"] = {};
-	wholeMenu["Images"].id = "14_5";
-	wholeMenu["Images"].color = "black";
-	wholeMenu["Images"].hasSub = 0;
-	wholeMenu["Images"].link = "stuff_images_general_eng.html";
-	wholeMenu["Images"].html = 'Images';
-
 	wholeMenu["Matrix ⚡ Evil ⚡"] = {};
-	wholeMenu["Matrix ⚡ Evil ⚡"].id = "14_3";
+	wholeMenu["Matrix ⚡ Evil ⚡"].id = "14_4";
 	wholeMenu["Matrix ⚡ Evil ⚡"].color = "black";
 	wholeMenu["Matrix ⚡ Evil ⚡"].hasSub = 0;
 	wholeMenu["Matrix ⚡ Evil ⚡"].link = "stuff_matrix_eng.html";
 	wholeMenu["Matrix ⚡ Evil ⚡"].html = 'Matrix <font color="red"><sup>&#9889; Evil &#9889;</sup></font>';
 
 	wholeMenu["Star Trek: Discovery"] = {};
-	wholeMenu["Star Trek: Discovery"].id = "14_6";
+	wholeMenu["Star Trek: Discovery"].id = "14_5";
 	wholeMenu["Star Trek: Discovery"].color = "black";
 	wholeMenu["Star Trek: Discovery"].hasSub = 0;
 	wholeMenu["Star Trek: Discovery"].link = "stuff_star_trek_discovery_eng.html";
@@ -4289,28 +4281,21 @@ if (lang=="rus") {
 	wholeMenu["Чупакабра"].html = 'Чупакабра';
 
 	wholeMenu["Гиперпространство"] = {};
-	wholeMenu["Гиперпространство"].id = "14_4";
+	wholeMenu["Гиперпространство"].id = "14_3";
 	wholeMenu["Гиперпространство"].color = "black";
 	wholeMenu["Гиперпространство"].hasSub = 0;
 	wholeMenu["Гиперпространство"].link = "stuff_hyperspace_rus.html";
 	wholeMenu["Гиперпространство"].html = 'Гиперпространство';
 
-	wholeMenu["Картинки"] = {};
-	wholeMenu["Картинки"].id = "14_5";
-	wholeMenu["Картинки"].color = "black";
-	wholeMenu["Картинки"].hasSub = 0;
-	wholeMenu["Картинки"].link = "stuff_images_general_rus.html";
-	wholeMenu["Картинки"].html = 'Картинки';
-
 	wholeMenu["Матрица ⚡ Evil ⚡"] = {};
-	wholeMenu["Матрица ⚡ Evil ⚡"].id = "14_3";
+	wholeMenu["Матрица ⚡ Evil ⚡"].id = "14_4";
 	wholeMenu["Матрица ⚡ Evil ⚡"].color = "black";
 	wholeMenu["Матрица ⚡ Evil ⚡"].hasSub = 0;
 	wholeMenu["Матрица ⚡ Evil ⚡"].link = "stuff_matrix_rus.html";
 	wholeMenu["Матрица ⚡ Evil ⚡"].html = 'Матрица <font color="red"><sup>&#9889; Evil &#9889;</sup></font>';
 
 	wholeMenu["Звёздный Путь: Дискавери"] = {};
-	wholeMenu["Звёздный Путь: Дискавери"].id = "14_6";
+	wholeMenu["Звёздный Путь: Дискавери"].id = "14_5";
 	wholeMenu["Звёздный Путь: Дискавери"].color = "black";
 	wholeMenu["Звёздный Путь: Дискавери"].hasSub = 0;
 	wholeMenu["Звёздный Путь: Дискавери"].link = "stuff_star_trek_discovery_rus.html";
@@ -4343,28 +4328,21 @@ if (lang=="lat") {
 	wholeMenu["Chupacabra"].html = 'Chupacabra';
 
 	wholeMenu["Hyperspace"] = {};
-	wholeMenu["Hyperspace"].id = "14_4";
+	wholeMenu["Hyperspace"].id = "14_3";
 	wholeMenu["Hyperspace"].color = "black";
 	wholeMenu["Hyperspace"].hasSub = 0;
 	wholeMenu["Hyperspace"].link = "stuff_hyperspace_lat.html";
 	wholeMenu["Hyperspace"].html = 'Hyperspace';
 
-	wholeMenu["Imagines"] = {};
-	wholeMenu["Imagines"].id = "14_5";
-	wholeMenu["Imagines"].color = "black";
-	wholeMenu["Imagines"].hasSub = 0;
-	wholeMenu["Imagines"].link = "stuff_images_general_lat.html";
-	wholeMenu["Imagines"].html = 'Imagines';
-
 	wholeMenu["Matrix ⚡ Evil ⚡"] = {};
-	wholeMenu["Matrix ⚡ Evil ⚡"].id = "14_3";
+	wholeMenu["Matrix ⚡ Evil ⚡"].id = "14_4";
 	wholeMenu["Matrix ⚡ Evil ⚡"].color = "black";
 	wholeMenu["Matrix ⚡ Evil ⚡"].hasSub = 0;
 	wholeMenu["Matrix ⚡ Evil ⚡"].link = "stuff_matrix_lat.html";
 	wholeMenu["Matrix ⚡ Evil ⚡"].html = 'Matrix <font color="red"><sup>&#9889; Evil &#9889;</sup></font>';
 
 	wholeMenu["Star Trek: Discovery"] = {};
-	wholeMenu["Star Trek: Discovery"].id = "14_6";
+	wholeMenu["Star Trek: Discovery"].id = "14_5";
 	wholeMenu["Star Trek: Discovery"].color = "black";
 	wholeMenu["Star Trek: Discovery"].hasSub = 0;
 	wholeMenu["Star Trek: Discovery"].link = "stuff_star_trek_discovery_lat.html";
