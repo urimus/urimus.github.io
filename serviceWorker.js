@@ -126,6 +126,7 @@ self.addEventListener("fetch", event => {
 		event.respondWith(
 			handleCOIRequest(request)
 		);
+		return;
 	}
 });
 
