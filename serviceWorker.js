@@ -141,9 +141,11 @@ self.addEventListener("fetch", event => {
 	// SAME-ORIGIN / COI
 	// =================================================
 
-	event.respondWith(
-		handleCOIRequest(request)
-	);
+	if (request.mode === "navigate") {
+		event.respondWith(
+			handleCOIRequest(request)
+		);
+	}
 });
 
 // =====================================================
@@ -151,25 +153,10 @@ self.addEventListener("fetch", event => {
 // =====================================================
 
 function handleCOIRequest(request) {
-	let requestToFetch = request;
-	const url = new URL(request.url);
-
-	// Apply credentialless to cross-origin no-cors requests
-	if (
-		coepCredentialless &&
-		request.mode === "no-cors" &&
-		url.origin !== self.location.origin
-	) {
-		requestToFetch = new Request(request, {
-			credentials: "omit"
-		});
-	}
-
-	return fetch(requestToFetch)
+	return fetch(request)
 		.then(response => {
-			// Modify headers only for navigation requests
+
 			if (
-				request.mode !== "navigate" ||
 				response.type === "opaque" ||
 				response.status === 0
 			) {
@@ -197,14 +184,11 @@ function handleCOIRequest(request) {
 				);
 			}
 
-			return new Response(
-				response.body,
-				{
-					status: response.status,
-					statusText: response.statusText,
-					headers: newHeaders
-				}
-			);
+			return new Response(response.body, {
+				status: response.status,
+				statusText: response.statusText,
+				headers: newHeaders
+			});
 		})
 		.catch(error => {
 			console.error(
@@ -212,6 +196,7 @@ function handleCOIRequest(request) {
 				request.url,
 				error
 			);
+
 			return Response.error();
 		});
 }
