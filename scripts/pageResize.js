@@ -3,7 +3,7 @@
 let clickStarted = false;
 const cacheName = "image-cache";
 // ------------- End of Global Variables ---------------- //
-
+/*
 // =====================================================
 // YOUTUBE — CREDENTIALLESS IFRAMES
 // =====================================================
@@ -70,7 +70,7 @@ const cacheName = "image-cache";
 		return originalSetAttribute.call(this, name, value);
 	};
 })();
-
+*/
 // =====================================================
 // SERVICE WORKER + COI
 // =====================================================
