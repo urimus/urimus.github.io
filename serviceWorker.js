@@ -308,7 +308,22 @@ function handleImageRequest(event, request) {
 
 						// Opaque responses cannot be returned from cache.
 						if (cached.type === "opaque") {
-							return fetch(request);
+
+							return isFresh(cache, request)
+								.then(fresh => {
+									if (!fresh) {
+										return fetchAndCache(
+											cache,
+											request,
+											true
+										);
+									}
+
+									return fetch(request);
+								})
+								.catch(() => {
+									return fetch(request);
+								});
 						}
 
 						event.waitUntil(
