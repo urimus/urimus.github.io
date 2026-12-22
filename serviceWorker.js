@@ -313,16 +313,14 @@ function handleImageRequest(event, request) {
 									return fetchAndCache(
 										cache,
 										request,
-										true,
-										!fresh
+										fresh
 									);
 								})
 								.catch(() => {
 									return fetchAndCache(
 										cache,
 										request,
-										true,
-										false
+										true
 									);
 								});
 						}
@@ -423,7 +421,7 @@ function cacheImageWithMeta(cache, request, response) {
 // FETCH + CACHE
 // =====================================================
 
-function fetchAndCache(cache, request, skipCors = false, shouldCache = true) {
+function fetchAndCache(cache, request, skipCors = false) {
 	const key = request.url;
 
 	// -------------------------------------------------
@@ -437,8 +435,7 @@ function fetchAndCache(cache, request, skipCors = false, shouldCache = true) {
 				return fetchAndCache(
 					cache,
 					request,
-					skipCors,
-					shouldCache
+					skipCors
 				);
 			});
 	}
@@ -529,7 +526,7 @@ function fetchAndCache(cache, request, skipCors = false, shouldCache = true) {
 			// NO CACHE
 			// -------------------------------------------------
 
-			if (!shouldCache) {
+			if (skipCors) {
 				return response;
 			}
 
