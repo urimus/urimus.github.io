@@ -308,21 +308,22 @@ function handleImageRequest(event, request) {
 
 						// Opaque responses cannot be returned from cache.
 						if (cached.type === "opaque") {
-
 							return isFresh(cache, request)
 								.then(fresh => {
-									if (!fresh) {
-										return fetchAndCache(
-											cache,
-											request,
-											true
-										);
-									}
-
-									return fetch(request);
+									return fetchAndCache(
+										cache,
+										request,
+										true,
+										!fresh
+									);
 								})
 								.catch(() => {
-									return fetch(request);
+									return fetchAndCache(
+										cache,
+										request,
+										true,
+										false
+									);
 								});
 						}
 
@@ -339,8 +340,7 @@ function handleImageRequest(event, request) {
 
 					return fetchAndCache(
 						cache,
-						request,
-						false
+						request
 					);
 				});
 		});
@@ -423,7 +423,7 @@ function cacheImageWithMeta(cache, request, response) {
 // FETCH + CACHE
 // =====================================================
 
-function fetchAndCache(cache, request, skipCors = false) {
+function fetchAndCache(cache, request, skipCors = false, shouldCache = true) {
 	const key = request.url;
 
 	// -------------------------------------------------
@@ -437,7 +437,8 @@ function fetchAndCache(cache, request, skipCors = false) {
 				return fetchAndCache(
 					cache,
 					request,
-					skipCors
+					skipCors,
+					shouldCache
 				);
 			});
 	}
@@ -521,6 +522,14 @@ function fetchAndCache(cache, request, skipCors = false) {
 					response.status,
 					request.url
 				);
+				return response;
+			}
+
+			// -------------------------------------------------
+			// NO CACHE
+			// -------------------------------------------------
+
+			if (!shouldCache) {
 				return response;
 			}
 
