@@ -260,14 +260,12 @@ function loadNextCacheImage(state, images) {
 	state.index++;
 	if (state.index >= images.length) return;
 
-	const imgUrl = new URL(images[state.index], document.baseURI);
-	const cacheUrl = imgUrl.href;
-	imgUrl.searchParams.set("preload", "1");
+	const imgHref = new URL(images[state.index], document.baseURI).href;
 
 	const img = new Image();
 	img.onload = function () {
 		caches.open(cacheName)
-			.then(cache => cache.match(cacheUrl, {
+			.then(cache => cache.match(imgHref, {
 				ignoreVary: true
 			}))
 			.then(response => {
@@ -292,7 +290,7 @@ function loadNextCacheImage(state, images) {
 		logIfCachingComplete(state, images.length);
 		loadNextCacheImage(state, images);
 	};
-	img.src = imgUrl.href;
+	img.src = imgHref;
 }
 
 function preloadImages(images, source) {

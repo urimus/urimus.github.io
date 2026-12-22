@@ -276,21 +276,13 @@ function deleteImageAndMeta(cache, url) {
 // =====================================================
 
 function handleImageRequest(event, request) {
-	const originalUrl = new URL(request.url);
-	const isPreload = originalUrl.searchParams.has("preload");
-
-	originalUrl.searchParams.delete("preload");
-
-	const cacheRequest = isPreload
-		? new Request(originalUrl.href, request)
-		: request;
 
 	// -------------------------------------------------
 	// WAIT FOR ACTIVE DELETE
 	// -------------------------------------------------
 
-	if (DELETE_INTENT.has(cacheRequest.url)) {
-		return DELETE_INTENT.get(cacheRequest.url)
+	if (DELETE_INTENT.has(request.url)) {
+		return DELETE_INTENT.get(request.url)
 			.catch(() => {})
 			.then(() => {
 				return handleImageRequest(event, request);
@@ -303,7 +295,7 @@ function handleImageRequest(event, request) {
 
 	return caches.open(CACHE_NAME)
 		.then(cache => {
-			return cache.match(cacheRequest, {
+			return cache.match(request, {
 				ignoreVary: true
 			})
 				.then(cached => {
@@ -316,19 +308,11 @@ function handleImageRequest(event, request) {
 
 						// Opaque responses cannot be returned from cache.
 						if (cached.type === "opaque") {
-							if (isPreload) {
-								return fetch(cacheRequest);
-							}
-
-							return fetchAndCache(
-								cache,
-								cacheRequest,
-								true
-							);
+							return fetch(request);
 						}
 
 						event.waitUntil(
-							refreshIfNeeded(cache, cacheRequest)
+							refreshIfNeeded(cache, request)
 						);
 
 						return cached;
@@ -340,7 +324,7 @@ function handleImageRequest(event, request) {
 
 					return fetchAndCache(
 						cache,
-						cacheRequest,
+						request,
 						false
 					);
 				});
