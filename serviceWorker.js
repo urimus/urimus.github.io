@@ -422,14 +422,15 @@ function cacheImageWithMeta(cache, request, response) {
 // =====================================================
 
 function fetchAndCache(cache, request, skipCors = false) {
-	const key = request.url;
+	const key = request.url + "|skipCors:" + skipCors;
+	const deleteKey = request.url;
 
 	// -------------------------------------------------
 	// WAIT FOR ACTIVE DELETE
 	// -------------------------------------------------
 
-	if (DELETE_INTENT.has(key)) {
-		return DELETE_INTENT.get(key)
+	if (DELETE_INTENT.has(deleteKey)) {
+		return DELETE_INTENT.get(deleteKey)
 			.catch(() => {})
 			.then(() => {
 				return fetchAndCache(
