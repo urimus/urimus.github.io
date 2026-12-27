@@ -270,6 +270,7 @@ function loadNextCacheImage(state, images) {
 			}))
 			.then(response => {
 				if (!response) {
+console.log("Caching failed - !response -",imgHref);
 					state.failed++;
 				} else if (response.type === "opaque") {
 					state.opaque++;
@@ -280,12 +281,14 @@ function loadNextCacheImage(state, images) {
 				loadNextCacheImage(state, images);
 			})
 			.catch(() => {
+console.log("Caching failed - catch -",imgHref);
 				state.failed++;
 				logIfCachingComplete(state, images.length);
 				loadNextCacheImage(state, images);
 			});
 	};
 	img.onerror = function () {
+console.log("Caching failed - onerror -",imgHref);
 		state.failed++;
 		logIfCachingComplete(state, images.length);
 		loadNextCacheImage(state, images);
