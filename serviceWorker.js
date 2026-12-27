@@ -112,21 +112,6 @@ self.addEventListener("fetch", event => {
 	// =================================================
 
 	if (request.destination === "image") {
-	const url = request.url;
-
-	if (
-		url.includes("html_editor/information.svg") ||
-		url.includes("feed/link.svg") ||
-		url.includes("feed/mailto.svg") ||
-		url.includes("feed/image.svg") ||
-		url.includes("background/sticky_note.png") ||
-		url.includes("background/viking.png") ||
-		url.includes("background/brick_wall.jpg") ||
-		url.includes("styles/sunshine2_3.gif") ||
-		url.includes("urimas.jpg")
-	) {
-		console.log("[SW] IMAGE REQUEST:", url);
-	}
 		event.respondWith(
 			handleImageRequest(event, request)
 		);
