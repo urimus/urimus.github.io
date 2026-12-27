@@ -425,56 +425,14 @@ function fetchAndCache(cache, request, skipCors = false) {
 	const key = request.url + "|skipCors:" + skipCors;
 	const deleteKey = request.url;
 
-const trace = [
-	"html_editor/information.svg",
-	"feed/link.svg",
-	"feed/mailto.svg",
-	"feed/image.svg",
-	"background/sticky_note.png",
-	"background/viking.png",
-	"background/brick_wall.jpg",
-	"styles/sunshine2_3.gif",
-	"urimas.jpg"
-].some(path => request.url.includes(path));
-/*
-console.log(
-	"[SW] TRACE CHECK:",
-	trace,
-	request.url
-);
-*/
-if (trace) {
-	console.log(
-		"[SW] IN_FLIGHT CHECK:",
-		request.url,
-		"skipCors:",
-		skipCors,
-		"key exists:",
-		IN_FLIGHT.has(key)
-	);
-}
 	// -------------------------------------------------
 	// WAIT FOR ACTIVE DELETE
 	// -------------------------------------------------
 
 	if (DELETE_INTENT.has(deleteKey)) {
-
-	if (trace) {
-		console.log(
-			"[SW] WAIT DELETE:",
-			request.url
-		);
-	}
 		return DELETE_INTENT.get(deleteKey)
 			.catch(() => {})
 			.then(() => {
-
-			if (trace) {
-				console.log(
-					"[SW] DELETE FINISHED:",
-					request.url
-				);
-			}
 				return fetchAndCache(
 					cache,
 					request,
@@ -488,14 +446,6 @@ if (trace) {
 	// -------------------------------------------------
 
 	if (IN_FLIGHT.has(key)) {
-if (trace) {
-	console.log(
-		"[SW] IN_FLIGHT JOIN:",
-		request.url,
-		"skipCors:",
-		skipCors
-	);
-}
 		return IN_FLIGHT.get(key)
 			.then(response => {
 				if (
@@ -536,15 +486,6 @@ if (trace) {
 					});
 			});
 	}
-
-if (trace) {
-	console.log(
-		"[SW] IN_FLIGHT START:",
-		request.url,
-		"skipCors:",
-		skipCors
-	);
-}
 
 	// -------------------------------------------------
 	// FETCH
@@ -587,14 +528,6 @@ if (trace) {
 			// -------------------------------------------------
 
 			if (skipCors) {
-	if (trace) {
-		console.warn(
-			"[SW] SKIP CACHE:",
-			request.url,
-			"skipCors:",
-			skipCors
-		);
-	}
 				return response;
 			}
 

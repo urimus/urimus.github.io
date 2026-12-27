@@ -262,52 +262,47 @@ function loadNextCacheImage(state, images) {
 
 	const imgHref = new URL(images[state.index], document.baseURI).href;
 
-	const img = new Image();
-	img.onload = function () {
-		caches.open(cacheName)
-			.then(cache => cache.match(imgHref, {
-				ignoreVary: true
-			}))
-			.then(response => {
-				if (!response) {
-console.error("[PRELOAD] CACHE MISS:", imgHref);
-					state.failed++;
-				} else if (response.type === "opaque") {
-					state.opaque++;
-				} else {
-					state.cached++;
-				}
-				logIfCachingComplete(state, images.length);
-				loadNextCacheImage(state, images);
-			})
-			.catch(error => {
-console.error("[PRELOAD] CACHE LOAD ERROR:", imgHref, error);
+	fetch(imgHref, {
+		cache: "reload"
+	})
+		.then(response => {
+			if (!response.ok && response.type !== "opaque") {
+				throw new Error(
+					"HTTP " + response.status + " " + imgHref
+				);
+			}
+
+			return caches.open(cacheName)
+				.then(cache => cache.match(imgHref, {
+					ignoreVary: true
+				}));
+		})
+		.then(response => {
+			if (!response) {
+				console.error("[PRELOAD] CACHE MISS:", imgHref);
 				state.failed++;
-				logIfCachingComplete(state, images.length);
-				loadNextCacheImage(state, images);
-			});
-	};
-	img.onerror = function () {
-console.error("[PRELOAD] IMAGE LOAD ERROR:", imgHref);
-		state.failed++;
-		logIfCachingComplete(state, images.length);
-		loadNextCacheImage(state, images);
-	};
-	img.src = imgHref;
+			} else if (response.type === "opaque") {
+				state.opaque++;
+			} else {
+				state.cached++;
+			}
+
+			logIfCachingComplete(state, images.length);
+			loadNextCacheImage(state, images);
+		})
+		.catch(error => {
+			console.error("[PRELOAD] FETCH ERROR:", imgHref, error);
+
+			state.failed++;
+
+			logIfCachingComplete(state, images.length);
+			loadNextCacheImage(state, images);
+		});
 }
+
 
 function preloadImages(images, source) {
 	if (!images || images.length === 0) return;
-
-console.log("[SW] Controller:", 
-    navigator.serviceWorker.controller
-        ? "ACTIVE"
-        : "NOT CONTROLLING PAGE"
-);
-
-console.log("[SW] Controller script:",
-    navigator.serviceWorker.controller?.scriptURL
-);
 
 	console.log(`[SW] ${source} caching started`);
 
