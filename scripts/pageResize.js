@@ -270,6 +270,7 @@ function loadNextCacheImage(state, images) {
 			}))
 			.then(response => {
 				if (!response) {
+console.error("[PRELOAD] CACHE MISS:", imgHref);
 					state.failed++;
 				} else if (response.type === "opaque") {
 					state.opaque++;
@@ -279,13 +280,15 @@ function loadNextCacheImage(state, images) {
 				logIfCachingComplete(state, images.length);
 				loadNextCacheImage(state, images);
 			})
-			.catch(() => {
+			.catch(error => {
+console.error("[PRELOAD] CACHE LOAD ERROR:", imgHref, error);
 				state.failed++;
 				logIfCachingComplete(state, images.length);
 				loadNextCacheImage(state, images);
 			});
 	};
 	img.onerror = function () {
+console.error("[PRELOAD] IMAGE LOAD ERROR:", imgHref);
 		state.failed++;
 		logIfCachingComplete(state, images.length);
 		loadNextCacheImage(state, images);
