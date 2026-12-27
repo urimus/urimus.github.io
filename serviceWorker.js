@@ -275,7 +275,16 @@ function deleteImageAndMeta(cache, url) {
 // HANDLE IMAGE REQUEST
 // =====================================================
 
-function handleImageRequest(event, request) {
+function handleImageRequest(event, origRequest) {
+
+	const originalUrl = new URL(origRequest.url);
+	const isPreload = originalUrl.searchParams.has("preload");
+
+	originalUrl.searchParams.delete("preload");
+
+	const request = isPreload
+		? new Request(originalUrl.href, origRequest)
+		: origRequest;
 
 	// -------------------------------------------------
 	// WAIT FOR ACTIVE DELETE

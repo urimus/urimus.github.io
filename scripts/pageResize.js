@@ -260,46 +260,40 @@ function loadNextCacheImage(state, images) {
 	state.index++;
 	if (state.index >= images.length) return;
 
-	const imgHref = new URL(images[state.index], document.baseURI).href;
+	const imgUrl = new URL(images[state.index], document.baseURI);
+	const cacheUrl = imgUrl.href;
+	imgUrl.searchParams.set("preload", "1");
 
-	fetch(imgHref, {
-		cache: "reload"
-	})
-		.then(response => {
-			if (!response.ok && response.type !== "opaque") {
-				throw new Error(
-					"HTTP " + response.status + " " + imgHref
-				);
-			}
-
-			return caches.open(cacheName)
-				.then(cache => cache.match(imgHref, {
-					ignoreVary: true
-				}));
-		})
-		.then(response => {
-			if (!response) {
-				console.error("[PRELOAD] CACHE MISS:", imgHref);
+	const img = new Image();
+	img.onload = function () {
+		caches.open(cacheName)
+			.then(cache => cache.match(cacheUrl, {
+				ignoreVary: true
+			}))
+			.then(response => {
+				if (!response) {
+					state.failed++;
+				} else if (response.type === "opaque") {
+					state.opaque++;
+				} else {
+					state.cached++;
+				}
+				logIfCachingComplete(state, images.length);
+				loadNextCacheImage(state, images);
+			})
+			.catch(error => {
 				state.failed++;
-			} else if (response.type === "opaque") {
-				state.opaque++;
-			} else {
-				state.cached++;
-			}
-
-			logIfCachingComplete(state, images.length);
-			loadNextCacheImage(state, images);
-		})
-		.catch(error => {
-			console.error("[PRELOAD] FETCH ERROR:", imgHref, error);
-
-			state.failed++;
-
-			logIfCachingComplete(state, images.length);
-			loadNextCacheImage(state, images);
-		});
+				logIfCachingComplete(state, images.length);
+				loadNextCacheImage(state, images);
+			});
+	};
+	img.onerror = function () {
+		state.failed++;
+		logIfCachingComplete(state, images.length);
+		loadNextCacheImage(state, images);
+	};
+	img.src = imgUrl.href;
 }
-
 
 function preloadImages(images, source) {
 	if (!images || images.length === 0) return;
