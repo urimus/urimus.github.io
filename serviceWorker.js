@@ -277,6 +277,11 @@ function deleteImageAndMeta(cache, url) {
 
 function handleImageRequest(event, origRequest) {
 
+	// -------------------------------------------------
+	// REMOVE PRELOAD PARAMETER
+	// "preload=1" is used only to bypass the browser HTTP cache.
+	// -------------------------------------------------
+
 	const originalUrl = new URL(origRequest.url);
 	const isPreload = originalUrl.searchParams.has("preload");
 

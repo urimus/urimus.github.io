@@ -260,6 +260,13 @@ function loadNextCacheImage(state, images) {
 	state.index++;
 	if (state.index >= images.length) return;
 
+	// -------------------------------------------------
+	// PRELOAD PARAMETER IN URL
+	// Keep the original URL (cacheUrl) for Cache Storage lookup.
+	// Add "preload=1" only to bypass the browser HTTP cache.
+	// Service Worker removes this parameter before caching.
+	// -------------------------------------------------
+
 	const imgUrl = new URL(images[state.index], document.baseURI);
 	const cacheUrl = imgUrl.href;
 	imgUrl.searchParams.set("preload", "1");
