@@ -275,19 +275,19 @@ function deleteImageAndMeta(cache, url) {
 // HANDLE IMAGE REQUEST
 // =====================================================
 
-function handleImageRequest(event, origRequest) {
+function handleImageRequest(event, request) {
 
 	// -------------------------------------------------
 	// REMOVE PRELOAD PARAMETER
 	// "preload=1" is used only to bypass the browser HTTP cache.
 	// -------------------------------------------------
 
-	const originalUrl = new URL(origRequest.url);
+	const originalUrl = new URL(request.url);
 	const isPreload = originalUrl.searchParams.has("preload");
-	if (isPreload) originalUrl.searchParams.delete("preload");
-	const request = isPreload
-		? new Request(originalUrl.href, origRequest)
-		: origRequest;
+	if (isPreload) {
+		originalUrl.searchParams.delete("preload");
+		request = new Request(originalUrl.href, request);
+	}
 
 	// -------------------------------------------------
 	// WAIT FOR ACTIVE DELETE
