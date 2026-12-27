@@ -1744,9 +1744,9 @@ function preloadImagesAddit(result) {
 	preloadImages([...images], "additional media");
 }
 
-function optimizeUpdateResult(type, source, lang, resultOrig) {
-	const result = {};
-
+function optimizeUpdateResult(type, source, lang, result) {
+	const resultOrig = result;
+	result = {};
 	result.feedXML = resultOrig.feedXML;
 
 	if (source == "nasa" || source == "artemis") result.image = "images/icons/feed/nasa_worm_logo.svg";
