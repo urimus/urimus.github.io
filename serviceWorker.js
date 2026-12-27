@@ -284,9 +284,7 @@ function handleImageRequest(event, origRequest) {
 
 	const originalUrl = new URL(origRequest.url);
 	const isPreload = originalUrl.searchParams.has("preload");
-
-	originalUrl.searchParams.delete("preload");
-
+	if (isPreload) originalUrl.searchParams.delete("preload");
 	const request = isPreload
 		? new Request(originalUrl.href, origRequest)
 		: origRequest;
