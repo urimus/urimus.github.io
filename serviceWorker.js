@@ -436,13 +436,13 @@ const trace = [
 	"styles/sunshine2_3.gif",
 	"urimas.jpg"
 ].some(path => request.url.includes(path));
-
+/*
 console.log(
 	"[SW] TRACE CHECK:",
 	trace,
 	request.url
 );
-
+*/
 if (trace) {
 	console.log(
 		"[SW] IN_FLIGHT CHECK:",
