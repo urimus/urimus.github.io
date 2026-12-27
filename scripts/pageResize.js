@@ -296,6 +296,16 @@ function loadNextCacheImage(state, images) {
 function preloadImages(images, source) {
 	if (!images || images.length === 0) return;
 
+console.log("[SW] Controller:", 
+    navigator.serviceWorker.controller
+        ? "ACTIVE"
+        : "NOT CONTROLLING PAGE"
+);
+
+console.log("[SW] Controller script:",
+    navigator.serviceWorker.controller?.scriptURL
+);
+
 	console.log(`[SW] ${source} caching started`);
 
 	const state = {
