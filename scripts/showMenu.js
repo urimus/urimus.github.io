@@ -1511,14 +1511,6 @@ if (lang=="eng") {
 	wholeMenu["Chanson"].link = "music_chanson_eng.html";
 	wholeMenu["Chanson"].html = 'Chanson <font color="purple"><sup>&#9765; Vampiric &#9765;</sup></font>';
 
-
-	wholeMenu["Country"] = {};
-	wholeMenu["Country"].id = "7_3";
-	wholeMenu["Country"].color = "black";
-	wholeMenu["Country"].hasSub = 0;
-	wholeMenu["Country"].link = "music_country_eng.html";
-	wholeMenu["Country"].html = 'Country';
-
 	wholeMenu["Disco"] = {};
 	wholeMenu["Disco"].id = "7_4";
 	wholeMenu["Disco"].color = "black";
@@ -1725,15 +1717,6 @@ if (lang=="rus") {
 	wholeMenu["Шансон"].hasSub = 0;
 	wholeMenu["Шансон"].link = "music_chanson_rus.html";
 	wholeMenu["Шансон"].html = 'Шансон <font color="purple"><sup>&#9765; Vampiric &#9765;</sup></font>';
-
-
-	wholeMenu["Кантри"] = {};
-	wholeMenu["Кантри"].id = "7_3";
-	wholeMenu["Кантри"].color = "black";
-	wholeMenu["Кантри"].hasSub = 0;
-	wholeMenu["Кантри"].link = "music_country_rus.html";
-	wholeMenu["Кантри"].html = 'Кантри';
-
 
 	wholeMenu["Диско"] = {};
 	wholeMenu["Диско"].id = "7_4";

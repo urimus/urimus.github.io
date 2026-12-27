@@ -365,7 +365,7 @@ function preloadImagesGeneral() {
 		"arnold_schwarzenegger","audio_video_processing","body_horror","book",
 		"bruce_willis","card","chanson","chupacabra","data_processing","disco","drawing",
 		"dystopia","einstein","energy_drinks","evil","falsifiability","gotham_city",
-		"guitar","guitar_electronic","heffalump","historical_fiction","html_editor",
+		"guitar_electronic","heffalump","historical_fiction","html_editor",
 		"hyperspace","ide","ireland","jason_statham","junk","language_select",
 		"links","matrix","metal","michael_douglas","middle_ages","milla_jovovich",
 		"mockbuster","national","news","photos","pop","post_apocalyptic",
