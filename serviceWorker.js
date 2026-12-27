@@ -391,22 +391,7 @@ function cacheImageWithMeta(cache, request, response) {
 				new Response(Date.now().toString())
 			);
 		})
-//		.then(() => response)
-.then(() => {
-    return cache.match(request, {
-        ignoreVary: true
-    });
-})
-.then(cached => {
-    console.log(
-        cached
-            ? "[SW] Cache verified:"
-            : "[SW] Cache verification FAILED:",
-        request.url
-    );
-
-    return response;
-})
+		.then(() => response)
 		.catch(err => {
 			console.error(
 				"[SW] Image + metadata cache failed:",
