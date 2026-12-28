@@ -6850,72 +6850,63 @@ function mouseInMenu(ele) {
 }
 function mouseOutMenu(ele, color) {
 	if (clickStarted) return;
-	ele.className="menu_not_selected_"+color;
+	ele.className = "menu_not_selected_" + color;
 	updateImageElement(ele, color);
 }
 
 function addTableRow(tableSM, menu, key, lang, type, newTableId, isCaption = false) {
 
-	let row = tableSM.insertRow(-1);
-	let cell1 = row.insertCell(0);
-	cell1.setAttribute('style', 'padding:0px;');
-	let divSM = document.createElement("div");
-	if (!isCaption) {
-		divSM.setAttribute('id', 'menu_' + menu.id);
-	} else {
-		divSM.setAttribute('id', 'menu_' + menu.id+"_cap");
-	}
+	const row = tableSM.insertRow(-1);
+	const cell1 = row.insertCell(0);
+	cell1.style.padding = "0px";
+
+	const divSM = document.createElement("div");
+	divSM.id = "menu_" + menu.id + (isCaption ? "_cap" : "");
 	divSM.align = "left";
 
-	if (type != "contentsLink" && !isCaption) {
+	if (!isCaption && type != "contentsLink") {
 		divSM.setAttribute('onmouseenter', "if (clickStarted) return; mouseInMenu(this); showSubMenu(this, '"+lang+"', '"+type+"', "+newTableId+");");
 		divSM.setAttribute('onmouseleave', "if (clickStarted) return; mouseOutMenu(this, '"+menu.color+"');");
 	}
+
 	if (isCaption) {
-		divSM.setAttribute('tabindex', "-1");
+		divSM.tabIndex = -1;
 		divSM.setAttribute('onmouseenter', "hideSubMenu(this, 1);");
-	} else {
-		if (type != "contentsLink") {
-			divSM.setAttribute('role', "button");
-			divSM.setAttribute('tabindex', "0");
-			if (menu.hasSub) {
-				divSM.setAttribute('onclick', "showSubMenu(this, '"+lang+"', '"+type+"', "+newTableId+");");
-			} else {
-				divSM.setAttribute('onclick', "if (event.ctrlKey) { window.open('"+menu.link+"'); } else { clickStarted = true; window.location.href='"+menu.link+"'; };");
-			}
-		}
+	} else if (type != "contentsLink") {
+		divSM.setAttribute('role', "button");
+		divSM.tabIndex = 0;
+
+		divSM.setAttribute('onclick', menu.hasSub
+			? "showSubMenu(this, '"+lang+"', '"+type+"', "+newTableId+");"
+			: "if (event.ctrlKey) { window.open('"+menu.link+"'); } else { clickStarted = true; window.location.href='"+menu.link+"'; };"
+		);
 	}
 
-	if (isCaption && typeof menu.alternativeCaption !== "undefined") {
-		divSM.innerHTML = menu.alternativeCaption;
-	} else {
-		divSM.innerHTML = menu.html;
-	}
+	divSM.innerHTML = isCaption && menu.alternativeCaption != null
+		? menu.alternativeCaption
+		: menu.html;
+
 	divSM.style.display = "inline-block";
 
-	let isImage = 0;
-	if (type == "contentsLink" && key == "Image") isImage = 1;
+	const isImage = type == "contentsLink" && key == "Image";
 
-	if (isCaption) {
-		divSM.setAttribute('class', 'menu_selected');
-	} else {
-		if (!isImage) {
-			divSM.setAttribute('class', 'menu_not_selected_' + menu.color);
-		} else {
-			divSM.setAttribute('class', 'text_' + menu.color);
-		}
-	}
+	divSM.className = isCaption
+		? "menu_selected"
+		: (isImage ? "text_" : "menu_not_selected_") + menu.color;
 
-	let  textStyle="";
-	if (isImage) textStyle+="text-align: center; padding-top:5px; ";
-	if (isCaption) textStyle+="outline: none; ";
-	if (type == "contentsLink") textStyle+="cursor:auto; ";
-	divSM.setAttribute('style', textStyle+"border-spacing: 0px; padding-left:5px; padding-right:5px;");
+	divSM.style.cssText =
+		(isImage ? "text-align: center; padding-top:5px; " : "") +
+		(isCaption ? "outline: none; " : "") +
+		(type == "contentsLink" ? "cursor:auto; " : "") +
+		"border-spacing: 0px; padding-left:5px; padding-right:5px;";
 
 	cell1.appendChild(divSM);
+
 	if (isCaption) divSM.focus({ preventScroll: true });
 
-	if (divSM.scrollHeight > divSM.clientHeight) divSM.style.height = "auto";
+	if (divSM.scrollHeight > divSM.clientHeight) {
+		divSM.style.height = "auto";
+	}
 }
 
 let lastSubMenuType = "";
@@ -6923,172 +6914,155 @@ let loadingPopupImage = null;
 
 function createTableSM(newTableId, wholeMenu, key, lang, type, rect, lastSubMenu) {
 
-	let opacity = lastSubMenu == null ? 0 : 1;
-
-	let tableSM = document.createElement("table");
-	tableSM.setAttribute('id', "table" + newTableId);
-	tableSM.dataset.id = "menu_" + wholeMenu[key].id; // or ele.id for correct pre-defined ids
+	const tableSM = document.createElement("table");
+	tableSM.id = "table" + newTableId;
+	tableSM.dataset.id = "menu_" + wholeMenu[key].id;
 	tableSM.dataset.origLeft = rect.left;
 	tableSM.dataset.origTop = rect.top;
 	tableSM.dataset.origHeight = rect.height;
 	tableSM.dataset.lang = lang;
 	tableSM.dataset.type = type;
 
-	let tableStyle = "";
-	if (window.Galleria) tableStyle = "z-index: 10000;";
+	let tableStyle = window.Galleria ? "z-index: 10000;" : "";
 	tableStyle += " position: absolute; border: 1px #ff8a00 solid; border-spacing: 0px; box-shadow: 2px 2px 4px #ff8a00;";
-	tableStyle += " opacity:" + opacity + "; transition: opacity 0.2s linear;";
-	if (type != "contentsLink") {
-		tableStyle += " width: 280px;";
-	} else {
-		let tableWidth=" max-width: 280px; ";
-		if (type == "contentsLink" && typeof wholeMenu["Image"] !== "undefined") {
-			tableWidth=" max-width: 362px; ";
-		}
-		tableStyle += tableWidth;
-	}
-	tableSM.setAttribute('style', tableStyle);
+	tableStyle += " opacity:" + (lastSubMenu == null ? 0 : 1) + "; transition: opacity 0.2s linear;";
+	tableStyle += type != "contentsLink" ? " width: 280px;" : wholeMenu.Image != null ? " max-width: 362px;" : " max-width: 280px;";
+	tableSM.setAttribute("style", tableStyle);
 
 	document.body.appendChild(tableSM);
 
-	// caption
 	addTableRow(tableSM, wholeMenu[key], key, lang, type, newTableId + 1, true);
 
 	let prevId = "";
-	let keys = Object.keys(wholeMenu);
-	for (let i = 0; i < keys.length; i++) {
-		if (keys[i] == "imageUrl") continue;
-		let id = wholeMenu[keys[i]].id;
-		if (id.lastIndexOf("_") == -1) continue;
-		if (id == prevId) continue;
+	for (const k of Object.keys(wholeMenu)) {
+		if (k == "imageUrl") continue;
+
+		const id = wholeMenu[k].id;
+		if (id.lastIndexOf("_") == -1 || id == prevId) continue;
+
 		prevId = id;
 		if (wholeMenu[key].id == id.substring(0, id.lastIndexOf("_"))) {
-			addTableRow(tableSM, wholeMenu[keys[i]], keys[i], lang, type, newTableId + 1);
+			addTableRow(tableSM, wholeMenu[k], k, lang, type, newTableId + 1);
 		}
 	}
 
-	let top_scroll = window.scrollY;
-	let h = getViewportHeight();
+	const scrollX = window.scrollX;
+	const scrollY = window.scrollY;
+	const h = getViewportHeight();
+	const tableHeight = tableSM.getBoundingClientRect().height;
 
-	let rectT = tableSM.getBoundingClientRect();
-	let table_height = rectT.height;
-	let top_shift = top_scroll + rect.top + rect.height / 2 - table_height / 2;
-	let table_top = top_shift - top_scroll;
-	let table_bottom = top_shift - top_scroll + table_height;
-	let left_shift;
-	if (table_top < 0) {
-		top_shift = top_scroll;
-	}
-	if (table_bottom > h) {
-		top_shift = top_scroll + h - table_height;
-	}
+	const top = Math.max(scrollY, Math.min(
+		scrollY + rect.top + rect.height / 2 - tableHeight / 2,
+		scrollY + h - tableHeight
+	));
+
+	const left = scrollX + rect.right + (type === "contentsLink" ? 10 : -10);
+
 	if (lastSubMenu != null) {
-		let rectTL = lastSubMenu.getBoundingClientRect();
-		let shiftTransitionStart = 
-			top_scroll + 
-			parseFloat(lastSubMenu.dataset.origTop) + 
-			parseFloat(lastSubMenu.dataset.origHeight) / 2 - 
-			table_height / 2;
+		const rectTL = lastSubMenu.getBoundingClientRect();
 
-		lastSubMenu.innerHTML = "";
+		let startTop = scrollY + parseFloat(lastSubMenu.dataset.origTop) +
+			parseFloat(lastSubMenu.dataset.origHeight) / 2 - tableHeight / 2;
+
 		lastSubMenu.remove();
-		lastSubMenu = null;
 
-		if (shiftTransitionStart<0) {
-			shiftTransitionStart=top_scroll ;
-		}
-		if (shiftTransitionStart+table_height - top_scroll > h) {
-			shiftTransitionStart=top_scroll + h - table_height;
-		}
-		tableSM.style.top=shiftTransitionStart+"px";
-		left_shift = rectTL.left;
-		tableSM.style.left=left_shift+"px";
+		startTop = Math.max(scrollY, Math.min(startTop, scrollY + h - tableHeight));
+
+		tableSM.style.top = startTop + "px";
+		tableSM.style.left = rectTL.left + scrollX + "px";
 		tableSM.offsetHeight;
-		tableSM.style.transition = "top 0.2s ease-out, left 0.2s ease-out, opacity 0.2s linear";
 
-		tableSM.style.top=top_shift+"px";
-		left_shift = rect.right + (type === "contentsLink" ? 10 : -10);
-		tableSM.style.left=left_shift+"px";
+		tableSM.style.transition = "top 0.2s ease-out, left 0.2s ease-out, opacity 0.2s linear";
+		tableSM.style.top = top + "px";
+		tableSM.style.left = left + "px";
 	} else {
-		tableSM.style.top=top_shift+"px";
-		left_shift = rect.right + (type === "contentsLink" ? 10 : -10);
-		tableSM.style.left=left_shift+"px";
+		tableSM.style.top = top + "px";
+		tableSM.style.left = left + "px";
 		tableSM.offsetHeight;
 		tableSM.style.opacity = "1";
 	}
 }
 
-
 function showSubMenu(ele, lang, type, newTableId) {
-	let wholeMenu, lastSubMenu = null;
 
-	if (typeof type === "undefined" || type != "contentsLink") ele.setAttribute('class', 'menu_selected');
+	let lastSubMenu = null;
 
-	if (type != "contentsLink" && lastSubMenuType == "contentsLink" ) {
+	if (type !== "contentsLink") ele.setAttribute('class', 'menu_selected');
+
+	if (type != "contentsLink" && lastSubMenuType == "contentsLink") {
 		hideSubMenu(ele, -1);
 	}
-	if (typeof newTableId === "undefined" && typeof ele === "undefined") {
+
+	if (newTableId === undefined && ele === undefined) {
 		hideSubMenu(ele, -1);
 	}
 
-	if (typeof newTableId === "undefined" && typeof ele !== "undefined") {
+	if (newTableId === undefined && ele !== undefined) {
 		lastSubMenu = hideSubMenu(ele, 0);
 	}
 
-	if (typeof type === "undefined") {
+	if (type === undefined) {
 		hideSubMenu(ele, -1);
 		return;
 	}
 
-	if (typeof newTableId === "undefined") {
+	if (newTableId === undefined) {
 		newTableId = 1;
 	} else {
 		lastSubMenu = hideSubMenu(ele);
 	}
 
 	// additional case
-	if (isMobileLike() && lastSubMenu!=null) {
-		let rectT=lastSubMenu.getBoundingClientRect();
+	if (isMobileLike() && lastSubMenu != null) {
+		const rectT = lastSubMenu.getBoundingClientRect();
+
 		if (lastSubMenu.dataset.origLeft - rectT.left >= 1) {
 			lastSubMenu = hideSubMenu(ele, 0, lastSubMenu.dataset.id);
 		}
 	}
 
-	let tablex = document.getElementById("table" + newTableId);
-	if (tablex && ele.getBoundingClientRect().left == tablex.dataset.origLeft && ele.id==tablex.dataset.id && type != "contentsLink") {
-		// table already exists
+	const tablex = document.getElementById("table" + newTableId);
+
+	if (tablex && ele.getBoundingClientRect().left == tablex.dataset.origLeft &&
+		ele.id == tablex.dataset.id && type != "contentsLink") {
+
 		if (isMobileLike()) ele.setAttribute('onclick', "hideSubMenu(this, 1);");
 		return;
 	}
 
 	lastSubMenuType = type;
 
-	switch(type) {
-		case 'sitemap': wholeMenu = loadMenuSitemap(lang); break;
-		case 'music': wholeMenu = loadMenuMusic(lang); break;
-		case 'movies': wholeMenu = loadMenuMovies(lang); break;
-		case 'series': wholeMenu = loadMenuSeries(lang); break;
-		case 'games': wholeMenu = loadMenuGames(lang); break;
-		case 'books': wholeMenu = loadMenuBooks(lang); break;
-		case 'photos': wholeMenu = loadMenuPhotos(lang); break;
-		case 'amv': wholeMenu = loadMenuAmv(lang); break;
-		case 'stuff': wholeMenu = loadMenuStuff(lang); break;
-		case 'anecdotes': wholeMenu = loadMenuAnecdotes(lang); break;
-		case 'relaxation': wholeMenu = loadMenuRelaxation(lang); break;
-		case 'software': wholeMenu = loadMenuSoftware(lang); break;
-		case 'satanism': wholeMenu = loadMenuSatanism(lang); break;
-		case 'psychology': wholeMenu = loadMenuPsychology(lang); break;
-		case 'countries': wholeMenu = loadMenuCountries(lang); break;
-		case 'personalities': wholeMenu = loadMenuPersonalities(lang); break;
-		case 'news': wholeMenu = loadMenuNews(lang); break;
-		case 'contentsLink': wholeMenu = loadMenuContentsLink(ele, lang); break;
-	}
+	const menuLoaders = {
+		sitemap: loadMenuSitemap,
+		music: loadMenuMusic,
+		movies: loadMenuMovies,
+		series: loadMenuSeries,
+		games: loadMenuGames,
+		books: loadMenuBooks,
+		photos: loadMenuPhotos,
+		amv: loadMenuAmv,
+		stuff: loadMenuStuff,
+		anecdotes: loadMenuAnecdotes,
+		relaxation: loadMenuRelaxation,
+		software: loadMenuSoftware,
+		satanism: loadMenuSatanism,
+		psychology: loadMenuPsychology,
+		countries: loadMenuCountries,
+		personalities: loadMenuPersonalities,
+		news: loadMenuNews,
+		contentsLink: loadMenuContentsLink
+	};
 
-	if (type == "contentsLink") ele.id = "menu_c";
-	let key = ele.innerText.trim();
+	const wholeMenu = type === "contentsLink"
+		? menuLoaders[type](ele, lang)
+		: menuLoaders[type](lang);
 
-	if (typeof wholeMenu[key] === "undefined" || wholeMenu[key].hasSub == 0) {
-		if (lastSubMenu!=null) {
+	if (type === "contentsLink") ele.id = "menu_c";
+
+	const key = ele.innerText.trim();
+
+	if (wholeMenu[key] == null || wholeMenu[key].hasSub == 0) {
+		if (lastSubMenu != null) {
 			hideSubMenu(ele, 0, lastSubMenu.dataset.id);
 		} else {
 			hideSubMenu(ele, 0);
@@ -7098,6 +7072,7 @@ function showSubMenu(ele, lang, type, newTableId) {
 
 	requestAnimationFrame(() => {
 		ele.setAttribute('onclick', "hideSubMenu(this, 1);");
+
 		if (isMobileLike() && type != "contentsLink") {
 			ele.setAttribute(
 				"onmouseleave",
@@ -7108,15 +7083,16 @@ function showSubMenu(ele, lang, type, newTableId) {
 		}
 	});
 
-	let rect = ele.getBoundingClientRect();
+	const rect = ele.getBoundingClientRect();
 
 	if (loadingPopupImage) {
 		loadingPopupImage.onload = null;
 		loadingPopupImage = null;
 	}
+
 	if (wholeMenu.imageUrl) {
 		loadingPopupImage = new Image();
-		loadingPopupImage.onload = function () {
+		loadingPopupImage.onload = () => {
 			createTableSM(newTableId, wholeMenu, key, lang, type, rect, lastSubMenu);
 		};
 		loadingPopupImage.src = wholeMenu.imageUrl;
@@ -7126,47 +7102,64 @@ function showSubMenu(ele, lang, type, newTableId) {
 }
 
 function hideSubMenu(ele, manual = 0, additDel = "") {
-	let maxSubCount = 3, objToRemove=[], ret=null;
 
-	let eleID = "";
-	if (typeof ele === "undefined") {
-		manual = -1;
-	} else {
-		eleID = ele.id;
-	}
+	const maxSubCount = 3;
+	const objToRemove = [];
+	let ret = null;
+
+	const eleID = ele?.id ?? "";
+
+	if (ele === undefined) manual = -1;
 
 	// for contentsL only
-	let popupImage = document.getElementById("popupImage");
-	if (popupImage) popupImage.id="";
+	const popupImage = document.getElementById("popupImage");
+	if (popupImage) popupImage.id = "";
 
-	let tables = [];
-	for (let i = 0; i < maxSubCount; i++) {
-		tables[i] = document.getElementById("table" + (i + 1));
-	}
+	const tables = Array.from(
+		{ length: maxSubCount },
+		(_, i) => document.getElementById("table" + (i + 1))
+	);
+
+	const prepareTableForRemoval = table => {
+		table.id = "";
+		table.querySelectorAll("*").forEach(el => {
+			el.removeAttribute("onclick");
+			el.removeAttribute("onmouseenter");
+			el.removeAttribute("onmouseleave");
+			el.removeAttribute("title");
+		});
+		objToRemove.push(table);
+	};
+
+	const restoreMenuClick = (table, i) => {
+		requestAnimationFrame(() => {
+			document.getElementById(table.dataset.id)?.setAttribute(
+				'onclick',
+				`showSubMenu(this, '${table.dataset.lang}', '${table.dataset.type}', ${i + 1});`
+			);
+		});
+	};
 
 	// subs with ret
 	if (manual == 0) {
 		for (let i = maxSubCount - 1; i >= 0; i--) {
-			if (tables[i]) {
-				// use existing table for new contents
-				if (tables[i].dataset.id != additDel && ele.getBoundingClientRect().left == tables[i].dataset.origLeft && eleID!=tables[i].dataset.id || lastSubMenuType == "contentsLink") {
-					ret=tables[i];
-					requestAnimationFrame(() => {
-						document.getElementById(tables[i].dataset.id)?.setAttribute('onclick', "showSubMenu(this, '"+tables[i].dataset.lang+"', '"+tables[i].dataset.type+"', "+(i+1)+");");
-					});
-					continue;
-				}
-				if (eleID.indexOf(tables[i].dataset.id) == -1 || tables[i].dataset.id == additDel) {
-					document.getElementById(tables[i].dataset.id).setAttribute('onclick', "showSubMenu(this, '"+tables[i].dataset.lang+"', '"+tables[i].dataset.type+"', "+(i+1)+");");
-					tables[i].id="";
-					tables[i].querySelectorAll("*").forEach(el => {
-						el.removeAttribute("onclick");
-						el.removeAttribute("onmouseenter");
-						el.removeAttribute("onmouseleave");
-						el.removeAttribute("title");
-					});
-					objToRemove.push(tables[i]);
-				}
+			const table = tables[i];
+			if (!table) continue;
+
+			if (
+				(table.dataset.id != additDel &&
+					ele.getBoundingClientRect().left == table.dataset.origLeft &&
+					eleID != table.dataset.id) ||
+				lastSubMenuType == "contentsLink"
+			) {
+				ret = table;
+				restoreMenuClick(table, i);
+				continue;
+			}
+
+			if (eleID.indexOf(table.dataset.id) == -1 || table.dataset.id == additDel) {
+				restoreMenuClick(table, i);
+				prepareTableForRemoval(table);
 			}
 		}
 	}
@@ -7174,49 +7167,36 @@ function hideSubMenu(ele, manual = 0, additDel = "") {
 	// subs no ret
 	if (manual == 1) {
 		for (let i = maxSubCount - 1; i >= 0; i--) {
-			if (tables[i]) {
-				if (eleID == tables[i].dataset.id+"_cap") break; // additional case 
-				requestAnimationFrame(() => {
-					document.getElementById(tables[i].dataset.id)?.setAttribute('onclick', "showSubMenu(this, '"+tables[i].dataset.lang+"', '"+tables[i].dataset.type+"', "+(i+1)+");");
-				});
-				tables[i].id="";
-				tables[i].querySelectorAll("*").forEach(el => {
-					el.removeAttribute("onclick");
-					el.removeAttribute("onmouseenter");
-					el.removeAttribute("onmouseleave");
-					el.removeAttribute("title");
-				});
-				objToRemove.push(tables[i]);
-				if (eleID == tables[i].dataset.id) break;
-			}
+			const table = tables[i];
+			if (!table) continue;
+
+			if (eleID == table.dataset.id + "_cap") break; // additional case
+
+			restoreMenuClick(table, i);
+			prepareTableForRemoval(table);
+
+			if (eleID == table.dataset.id) break;
 		}
 	}
 
 	// all
 	if (manual == -1) {
 		for (let i = maxSubCount - 1; i >= 0; i--) {
-			if (tables[i]) {
-				requestAnimationFrame(() => {
-					document.getElementById(tables[i].dataset.id)?.setAttribute('onclick', "showSubMenu(this, '"+tables[i].dataset.lang+"', '"+tables[i].dataset.type+"', "+(i+1)+");");
-				});
-				tables[i].id="";
-				tables[i].querySelectorAll("*").forEach(el => {
-					el.removeAttribute("onclick");
-					el.removeAttribute("onmouseenter");
-					el.removeAttribute("onmouseleave");
-					el.removeAttribute("title");
-				});
-				objToRemove.push(tables[i]);
-			}
+			const table = tables[i];
+			if (!table) continue;
+
+			restoreMenuClick(table, i);
+			prepareTableForRemoval(table);
 		}
 	}
-	if (objToRemove.length>0) {
-		for (let i = 0; i < objToRemove.length; i++) {
-			const obj = objToRemove[i];
+
+	if (objToRemove.length) {
+		for (const obj of objToRemove) {
 			obj.style.opacity = "0";
-			setTimeout(() => { obj.remove(); }, 200);
+			setTimeout(() => obj.remove(), 200);
 		}
 	}
+
 	return ret;
 }
 
