@@ -1018,8 +1018,8 @@ function showEntry(type, source, lang, result, i, appendEntry = true) {
 		div.className = "text_red";
 		const b = document.createElement("b");
 		b.innerHTML = t(entry.category.length > 1 ? "categories" : "category") + ": ";
-		let span = document.createElement('span');
-		span.textContent = entry.category.join(", ");
+		const span = document.createElement('span');
+		span.innerHTML = sanitizeAndText(entry.category.join(", "));
 		div.append(b, span);
 		container.append(div);
 	}
