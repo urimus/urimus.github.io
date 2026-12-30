@@ -1019,7 +1019,7 @@ function showEntry(type, source, lang, result, i, appendEntry = true) {
 		const b = document.createElement("b");
 		b.innerHTML = t(entry.category.length > 1 ? "categories" : "category") + ": ";
 		const span = document.createElement('span');
-		span.innerHTML = sanitizeAndText(entry.category.join(", "));
+		span.innerHTML = DOMPurify.sanitize(entry.category.join(", "));
 		div.append(b, span);
 		container.append(div);
 	}
