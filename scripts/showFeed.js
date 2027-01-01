@@ -870,7 +870,7 @@ function showEntry(type, source, lang, result, i, appendEntry = true) {
 					'margin-bottom:5px;' +
 					'border:0;' +
 					'background-color:transparent;' +
-					'aspect-ratio:16/9;';
+					'aspect-ratio:16/10;';
 				if (isEmbed(entry.video)) {
 					const ifrm = document.createElement("iframe");
 					ifrm.credentialless = true;
@@ -897,7 +897,7 @@ function showEntry(type, source, lang, result, i, appendEntry = true) {
 					video.preload = "auto";
 					video.width = entry.media.width;
 					video.style.cssText = cssText;
-					video.onloadeddata = function () {
+					video.onloadedmetadata = function () {
 						this.style.aspectRatio = "auto";
 					};
 /*
