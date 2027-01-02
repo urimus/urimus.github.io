@@ -2291,12 +2291,12 @@ if (lang=="rus") {
 	wholeMenu["Расширенная Вселенная DC'"].link = "movies_superhero_dc_rus.html";
 	wholeMenu["Расширенная Вселенная DC'"].html = 'Расширенная Вселенная DC';
 
-	wholeMenu["Кинематографическая Вселенная Marvel"] = {};
-	wholeMenu["Кинематографическая Вселенная Marvel"].id = "8_5_2";
-	wholeMenu["Кинематографическая Вселенная Marvel"].color = "black";
-	wholeMenu["Кинематографическая Вселенная Marvel"].hasSub = 0;
-	wholeMenu["Кинематографическая Вселенная Marvel"].link = "movies_superhero_marvel_rus.html";
-	wholeMenu["Кинематографическая Вселенная Marvel"].html = 'Кинематографическая Вселенная Marvel';
+	wholeMenu["Киновселенная Marvel"] = {};
+	wholeMenu["Киновселенная Marvel"].id = "8_5_2";
+	wholeMenu["Киновселенная Marvel"].color = "black";
+	wholeMenu["Киновселенная Marvel"].hasSub = 0;
+	wholeMenu["Киновселенная Marvel"].link = "movies_superhero_marvel_rus.html";
+	wholeMenu["Киновселенная Marvel"].html = 'Киновселенная Marvel';
 
 	wholeMenu["Другие"] = {};
 	wholeMenu["Другие"].id = "8_5_3";
